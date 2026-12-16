@@ -1,0 +1,273 @@
+/* GENERATED FROM packages/ui/src/tokens.ts — DO NOT EDIT MANUALLY */
+:root {
+  --pc-bg: #F7F5F0;
+  --pc-surface: #FFFFFF;
+  --pc-surface-muted: #EFECE6;
+  --pc-border: #E7E5E4;
+  --pc-border-strong: #D6D3D1;
+  --pc-text: #18181B;
+  --pc-text-secondary: #57534E;
+  --pc-text-muted: #5C5752;
+  --pc-primary: #9A3412;
+  --pc-primary-hover: #7C2D12;
+  --pc-primary-fg: #FFFFFF;
+  --pc-primary-soft: #FFEDD5;
+  --pc-primary-soft-fg: #7C2D12;
+  --pc-success: #14532D;
+  --pc-success-soft: #DCFCE7;
+  --pc-success-soft-fg: #14532D;
+  --pc-warning: #CA8A04;
+  --pc-warning-soft: #FEF9C3;
+  --pc-warning-soft-fg: #854D0E;
+  --pc-danger: #991B1B;
+  --pc-danger-soft: #FEE2E2;
+  --pc-danger-soft-fg: #991B1B;
+  --pc-info: #44403C;
+  --pc-info-soft: #F5F5F4;
+  --pc-info-soft-fg: #292524;
+  --pc-shadow-card: none;
+  --pc-shadow-overlay: 0 12px 28px -6px rgb(24 24 27 / 0.14);
+  --pc-font-editorial: 'Instrument Serif', 'Playfair Display', 'Noto Serif Devanagari', 'Noto Serif Bengali', Georgia, serif;
+  --pc-font-sans: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', 'Noto Sans Bengali', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --pc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pc-radius-input: 6px;
+  --pc-radius-card: 8px;
+  --pc-row-h: 40px;
+  --pc-row-compact-h: 32px;
+  --pc-row-twoline-h: 48px;
+  --pc-head-h: 36px;
+  --pc-ctl-h: 32px;
+  --pc-ctl-sm-h: 28px;
+  --pc-ctl-lg-h: 36px;
+  --pc-input-h: 36px;
+  --pc-pill-h: 22px;
+  --pc-card-p: 16px;
+  --pc-page-p: 24px;
+  --pc-grid-gap: 16px;
+  --pc-stage-new-bg: #F5F5F4;
+  --pc-stage-new-fg: #292524;
+  --pc-stage-contacted-bg: #FEF3C7;
+  --pc-stage-contacted-fg: #78350F;
+  --pc-stage-qualified-bg: #FFEDD5;
+  --pc-stage-qualified-fg: #9A3412;
+  --pc-stage-visit-bg: #E7E5E4;
+  --pc-stage-visit-fg: #18181B;
+  --pc-stage-negotiation-bg: #FEF9C3;
+  --pc-stage-negotiation-fg: #854D0E;
+  --pc-stage-booked-bg: #FFEDD5;
+  --pc-stage-booked-fg: #7C2D12;
+  --pc-stage-lost-bg: #F5F5F4;
+  --pc-stage-lost-fg: #57534E;
+  --pc-status-stone-bg: #E7E5E4;
+  --pc-status-stone-fg: #18181B;
+  --pc-status-muted-bg: #F5F5F4;
+  --pc-status-muted-fg: #44403C;
+}
+
+[data-theme='dark'],
+.dark {
+  --pc-bg: #141210;
+  --pc-surface: #1C1917;
+  --pc-surface-muted: #292524;
+  --pc-border: #2E2A27;
+  --pc-border-strong: #44403C;
+  --pc-text: #FAFAF9;
+  --pc-text-secondary: #D6D3D1;
+  --pc-text-muted: #A8A29E;
+  --pc-primary: #D97706;
+  --pc-primary-hover: #F59E0B;
+  --pc-primary-fg: #18181B;
+  --pc-primary-soft: #431407;
+  --pc-primary-soft-fg: #FED7AA;
+  --pc-success: #4ADE80;
+  --pc-success-soft: #14532D;
+  --pc-success-soft-fg: #DCFCE7;
+  --pc-warning: #EAB308;
+  --pc-warning-soft: #422006;
+  --pc-warning-soft-fg: #FEF08A;
+  --pc-danger: #F87171;
+  --pc-danger-soft: #450A0A;
+  --pc-danger-soft-fg: #FECACA;
+  --pc-info: #D6D3D1;
+  --pc-info-soft: #292524;
+  --pc-info-soft-fg: #E7E5E4;
+  --pc-shadow-card: none;
+  --pc-shadow-overlay: 0 16px 36px -6px rgb(0 0 0 / 0.55);
+  --pc-stage-new-bg: #292524;
+  --pc-stage-new-fg: #E7E5E4;
+  --pc-stage-contacted-bg: #451A03;
+  --pc-stage-contacted-fg: #FDE68A;
+  --pc-stage-qualified-bg: #431407;
+  --pc-stage-qualified-fg: #FED7AA;
+  --pc-stage-visit-bg: #292524;
+  --pc-stage-visit-fg: #FAFAF9;
+  --pc-stage-negotiation-bg: #422006;
+  --pc-stage-negotiation-fg: #FEF08A;
+  --pc-stage-booked-bg: #431407;
+  --pc-stage-booked-fg: #FED7AA;
+  --pc-stage-lost-bg: #292524;
+  --pc-stage-lost-fg: #A8A29E;
+  --pc-status-stone-bg: #292524;
+  --pc-status-stone-fg: #FAFAF9;
+  --pc-status-muted-bg: #292524;
+  --pc-status-muted-fg: #D6D3D1;
+}
+
+/* Public Website stays light-only with editorial proportions */
+[data-surface='web'] {
+  --pc-bg: #F7F5F0;
+  --pc-surface: #FFFFFF;
+  --pc-surface-muted: #EFECE6;
+  --pc-border: #E7E5E4;
+  --pc-border-strong: #D6D3D1;
+  --pc-text: #18181B;
+  --pc-text-secondary: #57534E;
+  --pc-text-muted: #5C5752;
+  --pc-primary: #9A3412;
+  --pc-primary-hover: #7C2D12;
+  --pc-primary-fg: #FFFFFF;
+  --pc-primary-soft: #FFEDD5;
+  --pc-primary-soft-fg: #7C2D12;
+  --pc-success: #14532D;
+  --pc-success-soft: #DCFCE7;
+  --pc-success-soft-fg: #14532D;
+  --pc-warning: #CA8A04;
+  --pc-warning-soft: #FEF9C3;
+  --pc-warning-soft-fg: #854D0E;
+  --pc-danger: #991B1B;
+  --pc-danger-soft: #FEE2E2;
+  --pc-danger-soft-fg: #991B1B;
+  --pc-info: #44403C;
+  --pc-info-soft: #F5F5F4;
+  --pc-info-soft-fg: #292524;
+  --pc-shadow-card: none;
+  --pc-shadow-overlay: 0 12px 28px -6px rgb(24 24 27 / 0.14);
+  --pc-radius-input: 6px;
+  --pc-radius-card: 4px;
+  --pc-stage-new-bg: #F5F5F4;
+  --pc-stage-new-fg: #292524;
+  --pc-stage-contacted-bg: #FEF3C7;
+  --pc-stage-contacted-fg: #78350F;
+  --pc-stage-qualified-bg: #FFEDD5;
+  --pc-stage-qualified-fg: #9A3412;
+  --pc-stage-visit-bg: #E7E5E4;
+  --pc-stage-visit-fg: #18181B;
+  --pc-stage-negotiation-bg: #FEF9C3;
+  --pc-stage-negotiation-fg: #854D0E;
+  --pc-stage-booked-bg: #FFEDD5;
+  --pc-stage-booked-fg: #7C2D12;
+  --pc-stage-lost-bg: #F5F5F4;
+  --pc-stage-lost-fg: #57534E;
+  --pc-status-stone-bg: #E7E5E4;
+  --pc-status-stone-fg: #18181B;
+  --pc-status-muted-bg: #F5F5F4;
+  --pc-status-muted-fg: #44403C;
+  color: var(--pc-text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--pc-bg);
+  color: var(--pc-text);
+  font-family: var(--pc-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-surface='web'] body,
+body[data-surface='web'] {
+  font-size: 16px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--pc-font-sans);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+}
+
+.font-editorial,
+[data-surface='web'] h1,
+[data-surface='web'] h2 {
+  font-family: var(--pc-font-editorial);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.012em;
+  line-height: 1.14;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pc-primary);
+  outline-offset: 2px;
+}
+
+/* Enterprise CRM Density & Alignment Standard */
+[data-surface='crm'] h1,
+[data-surface='crm'] h2,
+[data-surface='crm'] h3,
+[data-surface='crm'] h4,
+[data-surface='crm'] p {
+  margin: 0;
+}
+
+.pc-crm-table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pc-crm-table th {
+  height: var(--pc-head-h);
+  padding: 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  vertical-align: middle;
+  background-color: var(--pc-surface-muted);
+  border-bottom: 1px solid var(--pc-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.pc-crm-table td {
+  height: var(--pc-row-h);
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--pc-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc-crm-table[data-density='compact'] td {
+  height: var(--pc-row-compact-h);
+}
+
+.pc-crm-table th:first-child,
+.pc-crm-table td:first-child {
+  padding-left: 16px;
+}
+
+.pc-crm-table th:last-child,
+.pc-crm-table td:last-child {
+  padding-right: 16px;
+}

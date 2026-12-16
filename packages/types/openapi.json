@@ -1,0 +1,1731 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "PlatformController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Service health check",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/v1/session/context": {
+      "get": {
+        "operationId": "PlatformController_getSessionContext",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionContextDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active tenant module flags and current user RBAC context",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "operationId": "PlatformController_getDashboardSummary",
+        "parameters": [
+          {
+            "name": "persona",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "agent",
+                "manager",
+                "admin",
+                "accounts",
+                "content_editor",
+                "partner"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Role-specific dashboard summary metrics",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/v1/public/site": {
+      "get": {
+        "operationId": "PlatformController_getPublicSiteStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSiteHealthDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public website status DTO (approved & published fields only)",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/v1/public/listings": {
+      "get": {
+        "operationId": "PublicController_getListings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Published public property listings only (never unapproved submissions)",
+        "tags": [
+          "Public Portal API (DTO Filtered)"
+        ]
+      }
+    },
+    "/api/v1/public/listings/search": {
+      "get": {
+        "operationId": "PublicController_searchListings",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "transaction",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "variant",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "bhk",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Paginated, sorted, multi-facet public property search",
+        "tags": [
+          "Public Portal API (DTO Filtered)"
+        ]
+      }
+    },
+    "/api/v1/public/listings/{idOrSlug}": {
+      "get": {
+        "operationId": "PublicController_getListingDetail",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public detail view by ID or SEO slug",
+        "tags": [
+          "Public Portal API (DTO Filtered)"
+        ]
+      }
+    },
+    "/api/v1/public/enquiries": {
+      "post": {
+        "operationId": "PublicController_createEnquiry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicEnquiryInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Capture public enquiry, dedupe Customer 360 contact & create CRM Lead",
+        "tags": [
+          "Public Portal API (DTO Filtered)"
+        ]
+      }
+    },
+    "/api/v1/public/post-property/otp": {
+      "post": {
+        "operationId": "PublicController_sendSubmissionOtp",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Send OTP challenge for Journey A Sell/Rent property verification",
+        "tags": [
+          "Public Portal API (DTO Filtered)"
+        ]
+      }
+    },
+    "/api/v1/public/post-property": {
+      "post": {
+        "operationId": "PublicController_submitProperty",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicSubmitPropertyInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Submit owner property for Admin verification (not auto-published)",
+        "tags": [
+          "Public Portal API (DTO Filtered)"
+        ]
+      }
+    },
+    "/api/v1/public/submissions/track": {
+      "get": {
+        "operationId": "PublicController_trackSubmission",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Track owner submission review status by trackingCode",
+        "tags": [
+          "Public Portal API (DTO Filtered)"
+        ]
+      }
+    },
+    "/api/v1/submissions": {
+      "get": {
+        "operationId": "SubmissionsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List owner-submitted properties awaiting verification or approval",
+        "tags": [
+          "Owner Submissions & Verification"
+        ]
+      }
+    },
+    "/api/v1/submissions/{id}/review": {
+      "patch": {
+        "operationId": "SubmissionsController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewSubmissionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Perform verification workflow transition; mints approved inventory strictly on approve/publish",
+        "tags": [
+          "Owner Submissions & Verification"
+        ]
+      }
+    },
+    "/api/v1/crm/leads": {
+      "get": {
+        "operationId": "CrmController_listLeads",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List leads filtered by actor RBAC data scope (own/team/tenant)",
+        "tags": [
+          "CRM & Customer 360"
+        ]
+      },
+      "post": {
+        "operationId": "CrmController_createLead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create lead linked to deduplicated Contact identity",
+        "tags": [
+          "CRM & Customer 360"
+        ]
+      }
+    },
+    "/api/v1/crm/leads/{id}": {
+      "get": {
+        "operationId": "CrmController_getLead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get single lead enforcing RBAC data scope",
+        "tags": [
+          "CRM & Customer 360"
+        ]
+      }
+    },
+    "/api/v1/crm/leads/{id}/stage": {
+      "patch": {
+        "operationId": "CrmController_updateStage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update lead stage (enforces lostReason when marking lost)",
+        "tags": [
+          "CRM & Customer 360"
+        ]
+      }
+    },
+    "/api/v1/crm/customers": {
+      "get": {
+        "operationId": "CrmController_listCustomers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List unified Customer 360 contacts",
+        "tags": [
+          "CRM & Customer 360"
+        ]
+      }
+    },
+    "/api/v1/crm/customers/{id}/360": {
+      "get": {
+        "operationId": "CrmController_getCustomer360",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Consolidated Customer 360 profile (leads, bookings, leases, separate sales & rental ledgers, tickets)",
+        "tags": [
+          "CRM & Customer 360"
+        ]
+      }
+    },
+    "/api/v1/sales/units/{unitId}/hold": {
+      "post": {
+        "operationId": "SalesController_holdUnit",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldUnitInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atomically lock and hold a builder unit with expiry window",
+        "tags": [
+          "Sales Bookings & Ledger"
+        ]
+      }
+    },
+    "/api/v1/sales/units/{unitId}/release-hold": {
+      "post": {
+        "operationId": "SalesController_releaseHold",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Release unit hold back to available inventory",
+        "tags": [
+          "Sales Bookings & Ledger"
+        ]
+      }
+    },
+    "/api/v1/sales/bookings": {
+      "get": {
+        "operationId": "SalesController_listBookings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List bookings with linked Customer 360 contact and sale ledger entries",
+        "tags": [
+          "Sales Bookings & Ledger"
+        ]
+      },
+      "post": {
+        "operationId": "SalesController_createBooking",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBookingInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Atomically create sales booking, validate unit availability (no double-book), and record SALE_TOKEN ledger entry",
+        "tags": [
+          "Sales Bookings & Ledger"
+        ]
+      }
+    },
+    "/api/v1/sales/bookings/{id}/payments": {
+      "post": {
+        "operationId": "SalesController_recordPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordSalePaymentInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record SALE_TOKEN, SALE_INSTALMENT, REFUND, or ADJUSTMENT against booking ledger",
+        "tags": [
+          "Sales Bookings & Ledger"
+        ]
+      }
+    },
+    "/api/v1/sales/bookings/{id}/cancel": {
+      "post": {
+        "operationId": "SalesController_cancelBooking",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBookingInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel booking, log REFUND ledger entry, and return unit to available inventory",
+        "tags": [
+          "Sales Bookings & Ledger"
+        ]
+      }
+    },
+    "/api/v1/rentals/dashboard": {
+      "get": {
+        "operationId": "RentalsController_getDashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rental portfolio summary: active leases, collected, pending, overdue, deposits",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      }
+    },
+    "/api/v1/rentals/leases": {
+      "get": {
+        "operationId": "RentalsController_listLeases",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List rental leases with security deposit, due day, and invoice history",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      },
+      "post": {
+        "operationId": "RentalsController_createLease",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeaseInputDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create verified tenant rental lease and record RENTAL_DEPOSIT ledger entry",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      }
+    },
+    "/api/v1/rentals/invoices": {
+      "get": {
+        "operationId": "RentalsController_listInvoices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List recurring rent invoices across all statuses",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      }
+    },
+    "/api/v1/rentals/leases/{leaseId}/invoices/generate": {
+      "post": {
+        "operationId": "RentalsController_generateInvoice",
+        "parameters": [
+          {
+            "name": "leaseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRentInvoiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate itemized recurring rent invoice from lease schedule",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      }
+    },
+    "/api/v1/rentals/invoices/{id}/payments": {
+      "post": {
+        "operationId": "RentalsController_recordRentPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordRentPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record partial or full MONTHLY_RENT payment and update invoice balance/status",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      }
+    },
+    "/api/v1/rentals/leases/{id}/renew": {
+      "post": {
+        "operationId": "RentalsController_renewLease",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Renew lease with escalation % and extend endDate",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      }
+    },
+    "/api/v1/rentals/leases/{id}/move-out": {
+      "post": {
+        "operationId": "RentalsController_moveOut",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveOutLeaseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record move-out and settle security deposit refund / deductions",
+        "tags": [
+          "Rentals, Leases & Recurring Rent Invoicing"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Authenticate employee, partner, or customer account",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Register customer portal account and link Customer 360 contact",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate refresh token and issue fresh JWT access token",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Revoke active refresh token session",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "AuthController_forgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Non-enumerating password reset request",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/reset-password": {
+      "post": {
+        "operationId": "AuthController_resetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Complete password reset using expiring token",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/change-password": {
+      "post": {
+        "operationId": "AuthController_changePassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change password for authenticated session",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/send": {
+      "post": {
+        "operationId": "AuthController_sendOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Send mobile OTP verification code",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "AuthController_verifyOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Verify mobile OTP code",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Current authenticated session context, RBAC scope, and module flags",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "PropCRM API",
+    "description": "Unified Real Estate Builder + Brokerage CRM & Dynamic Website CMS API",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "HealthResponseDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "service": {
+            "type": "string",
+            "example": "propcrm-api"
+          },
+          "version": {
+            "type": "string",
+            "example": "0.1.0"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-12-15T08:30:00.000Z"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "timestamp"
+        ]
+      },
+      "TenantSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ten_builder_01"
+          },
+          "name": {
+            "type": "string",
+            "example": "Apex Horizon Developers"
+          },
+          "currency": {
+            "type": "string",
+            "example": "INR"
+          },
+          "businessModel": {
+            "type": "string",
+            "enum": [
+              "builder",
+              "brokerage",
+              "hybrid"
+            ],
+            "example": "builder"
+          },
+          "modules": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "example": {
+              "module.builder": true,
+              "module.brokerage": false,
+              "module.rental": false,
+              "module.commercial": false,
+              "module.partners": true,
+              "module.website": true,
+              "module.postsales": true
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "currency",
+          "businessModel",
+          "modules"
+        ]
+      },
+      "UserSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "usr_01"
+          },
+          "name": {
+            "type": "string",
+            "example": "Priya Nair"
+          },
+          "email": {
+            "type": "string",
+            "example": "priya@apexhorizon.in"
+          },
+          "roleLabel": {
+            "type": "string",
+            "example": "Sales Manager"
+          },
+          "persona": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "manager",
+              "admin",
+              "accounts",
+              "content_editor",
+              "partner"
+            ],
+            "example": "manager"
+          },
+          "dataScope": {
+            "type": "string",
+            "enum": [
+              "own",
+              "team",
+              "project",
+              "business_unit",
+              "tenant"
+            ],
+            "example": "team"
+          },
+          "permissions": {
+            "example": [
+              "leads:read",
+              "leads:write",
+              "leads:reassign"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "roleLabel",
+          "persona",
+          "dataScope",
+          "permissions"
+        ]
+      },
+      "SessionContextDto": {
+        "type": "object",
+        "properties": {
+          "tenant": {
+            "$ref": "#/components/schemas/TenantSummaryDto"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSessionDto"
+          }
+        },
+        "required": [
+          "tenant",
+          "user"
+        ]
+      },
+      "DashboardKpiDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "new_leads_today"
+          },
+          "label": {
+            "type": "string",
+            "example": "New Leads Today"
+          },
+          "value": {
+            "type": "string",
+            "example": "34"
+          },
+          "delta": {
+            "type": "string",
+            "example": "+18% vs last week"
+          },
+          "trend": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "neutral"
+            ],
+            "example": "positive"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "value",
+          "trend"
+        ]
+      },
+      "DashboardPipelineCountDto": {
+        "type": "object",
+        "properties": {
+          "stageKey": {
+            "type": "string",
+            "example": "qualified"
+          },
+          "label": {
+            "type": "string",
+            "example": "Qualified"
+          },
+          "count": {
+            "type": "number",
+            "example": 18
+          },
+          "valueMinor": {
+            "type": "number",
+            "example": 4500000000,
+            "description": "Minor units (paise/cents)"
+          }
+        },
+        "required": [
+          "stageKey",
+          "label",
+          "count",
+          "valueMinor"
+        ]
+      },
+      "DashboardTaskItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "tsk_01"
+          },
+          "title": {
+            "type": "string",
+            "example": "Call Rahul Menon (Dubai NRI)"
+          },
+          "dueAt": {
+            "type": "string",
+            "example": "2026-12-15T19:00:00+05:30"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "overdue",
+              "today",
+              "upcoming"
+            ],
+            "example": "today"
+          },
+          "priority": {
+            "type": "string",
+            "example": "High"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "dueAt",
+          "status",
+          "priority"
+        ]
+      },
+      "DashboardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "persona": {
+            "type": "string",
+            "enum": [
+              "agent",
+              "manager",
+              "admin",
+              "accounts",
+              "content_editor",
+              "partner"
+            ]
+          },
+          "headline": {
+            "type": "string",
+            "example": "Manager Team Snapshot"
+          },
+          "primaryActionLabel": {
+            "type": "string",
+            "example": "Add Lead"
+          },
+          "primaryActionRoute": {
+            "type": "string",
+            "example": "/crm/leads"
+          },
+          "kpis": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardKpiDto"
+            }
+          },
+          "pipeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardPipelineCountDto"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardTaskItemDto"
+            }
+          }
+        },
+        "required": [
+          "persona",
+          "headline",
+          "primaryActionLabel",
+          "primaryActionRoute",
+          "kpis",
+          "pipeline",
+          "tasks"
+        ]
+      },
+      "PublicSiteHealthDto": {
+        "type": "object",
+        "properties": {
+          "siteName": {
+            "type": "string",
+            "example": "Apex Horizon Developers"
+          },
+          "status": {
+            "type": "string",
+            "example": "published"
+          },
+          "websiteEnabled": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "siteName",
+          "status",
+          "websiteEnabled"
+        ]
+      },
+      "PublicEnquiryInputDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "PublicSubmitPropertyInputDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ReviewSubmissionDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateLeadDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "HoldUnitInputDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateBookingInputDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RecordSalePaymentInputDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CancelBookingInputDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateLeaseInputDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "GenerateRentInvoiceDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RecordRentPaymentDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "MoveOutLeaseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "admin@apexhorizon.in"
+          },
+          "password": {
+            "type": "string",
+            "example": "PropCrm@2026"
+          },
+          "tenantId": {
+            "type": "string",
+            "example": "ten_builder_01"
+          },
+          "totpCode": {
+            "type": "string",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Aarav Chatterjee"
+          },
+          "email": {
+            "type": "string",
+            "example": "aarav@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+91 98301 22445"
+          },
+          "password": {
+            "type": "string",
+            "example": "SecurePass#2026"
+          },
+          "city": {
+            "type": "string",
+            "example": "Mumbai"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone",
+          "password"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "ForgotPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "user@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "newPassword"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ]
+      },
+      "SendOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+91 98201 77112"
+          },
+          "purpose": {
+            "type": "string",
+            "example": "owner_submission"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "VerifyOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "+91 98201 77112"
+          },
+          "code": {
+            "type": "string",
+            "example": "123456"
+          },
+          "purpose": {
+            "type": "string",
+            "example": "owner_submission"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      }
+    }
+  }
+}

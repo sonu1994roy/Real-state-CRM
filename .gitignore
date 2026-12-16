@@ -1,0 +1,42 @@
+# Dependencies & package manager state
+node_modules/
+.pnpm-store/
+.pnp
+.pnp.*
+
+# Build outputs, generated types & caches
+dist/
+build/
+.next/
+out/
+.turbo/
+.vercel/
+.pgdata/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+packages/ui/tailwind.preset.js
+packages/ui/tailwind.preset.d.ts
+packages/ui/tailwind.preset.d.ts.map
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Documentation & PRD files
+docs/
+*.docx
+*.doc
+*.pdf
+*.md
+prd_extracted.txt
+
+# IDE, OS & logs
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
