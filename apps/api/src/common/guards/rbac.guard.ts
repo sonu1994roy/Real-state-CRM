@@ -2,12 +2,16 @@ import {
   CanActivate,
   ExecutionContext,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
+  Optional,
   SetMetadata,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from '../../prisma/prisma.service';
 
 export const PERMISSIONS_KEY = 'propcrm:permissions';
 export const MODULES_ANY_KEY = 'propcrm:modules_any';
@@ -97,6 +101,7 @@ export class JwtRbacGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly reflector: Reflector,
+    @Optional() private readonly prisma?: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -118,6 +123,43 @@ export class JwtRbacGuard implements CanActivate {
       });
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
+    }
+
+    if (this.prisma && payload.userId) {
+      const dbUser = await this.prisma.user.findUnique({
+        where: { id: payload.userId },
+        select: {
+          active: true,
+          blockedAt: true,
+          blockedReason: true,
+          deletedAt: true,
+          permissions: true,
+          dataScope: true,
+          persona: true,
+          tenant: { select: { modulesJson: true } },
+        },
+      });
+      if (!dbUser || dbUser.deletedAt) {
+        throw new UnauthorizedException('Account no longer active');
+      }
+      if (!dbUser.active || dbUser.blockedAt) {
+        throw new HttpException(
+          {
+            code: 'ACCOUNT_BLOCKED',
+            message: dbUser.blockedReason
+              ? `Account blocked: ${dbUser.blockedReason}`
+              : 'Your account has been blocked by an administrator.',
+          },
+          HttpStatus.LOCKED,
+        );
+      }
+      payload = {
+        ...payload,
+        permissions: dbUser.permissions,
+        dataScope: dbUser.dataScope as AuthenticatedActor['dataScope'],
+        persona: dbUser.persona,
+        modules: (dbUser.tenant?.modulesJson ?? payload.modules) as Record<string, boolean>,
+      };
     }
 
     req.actor = payload;

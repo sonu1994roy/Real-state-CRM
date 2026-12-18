@@ -100,10 +100,34 @@ export * from './data/partnersMarketingCmsData';
 export * from './data/publicPortalData';
 export type { MockCallLogRecord };
 
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly retryAfterSeconds?: number;
+  readonly errors?: string[];
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    options?: { retryAfterSeconds?: number; errors?: string[] },
+  ) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.code = code;
+    this.retryAfterSeconds = options?.retryAfterSeconds;
+    this.errors = options?.errors;
+  }
+}
+
 export interface ApiClientConfig {
   baseUrl: string;
   useMock: boolean;
   getToken?: () => string | null;
+  getRefreshToken?: () => string | null;
+  onTokensUpdated?: (tokens: { accessToken: string; refreshToken: string }) => void;
+  onAuthFailure?: (reason: { code: string; message: string; status: number }) => void;
   mockDelayMs?: number;
   demoTenant?: DemoTenantKey;
   demoPersona?: DashboardPersona;
@@ -297,8 +321,11 @@ export interface ApiClient {
 
   // Admin & Compliance
   getUsers(): Promise<CrmUserRecord[]>;
-  createUser(input: Omit<CrmUserRecord, 'id'>): Promise<CrmUserRecord>;
+  createUser(input: Omit<CrmUserRecord, 'id'> & { password?: string }): Promise<CrmUserRecord>;
   updateUser(id: string, patch: Partial<CrmUserRecord>): Promise<CrmUserRecord | null>;
+  blockUser(id: string, reason: string): Promise<CrmUserRecord | null>;
+  unblockUser(id: string): Promise<CrmUserRecord | null>;
+  triggerUserPasswordReset(id: string): Promise<{ sent: boolean; message: string }>;
   getRolesMatrix(): Promise<RoleMatrixRow[]>;
   saveRoleMatrixRow(row: RoleMatrixRow, originalRoleName?: string): Promise<RoleMatrixRow>;
   getIntegrations(): Promise<IntegrationRecord[]>;
@@ -317,7 +344,17 @@ export interface ApiClient {
     refreshToken?: string;
     requires2fa?: boolean;
     message?: string;
-    user?: { id: string; name: string; email: string; roleLabel: string; persona: string; dataScope: string };
+    user?: {
+      id: string;
+      name: string;
+      email: string;
+      roleLabel: string;
+      persona: string;
+      dataScope: string;
+      teamName?: string;
+      permissions?: string[];
+    };
+    tenant?: SessionContext['tenant'];
   }>;
   registerWithPassword(payload: {
     name: string;
@@ -331,7 +368,8 @@ export interface ApiClient {
   }>;
   forgotPassword(email: string): Promise<{ accepted: boolean; message: string; demoResetHint?: string }>;
   resetPassword(token: string, newPassword: string): Promise<{ reset: boolean; message: string }>;
-  changePassword(currentPassword: string, newPassword: string): Promise<{ changed: boolean }>;
+  changePassword(currentPassword: string, newPassword: string): Promise<{ changed: boolean; message?: string }>;
+  logoutSession(refreshToken?: string): Promise<{ loggedOut: boolean }>;
 
   // Stage 3: Customer 360, Purpose-Scoped Sales Ledger & Rental Lifecycle
   getCustomer360ById(contactIdOrName: string): Promise<{
@@ -437,14 +475,70 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     baseUrl,
     useMock,
     getToken,
+    getRefreshToken,
+    onTokensUpdated,
+    onAuthFailure,
     mockDelayMs = 40,
     demoTenant = 'builder',
     demoPersona = 'manager',
   } = config;
 
-  async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const cleanBase = baseUrl.replace(/\/$/, '');
+
+  async function parseApiError(res: Response): Promise<ApiClientError> {
+    let payload: Record<string, unknown> | null = null;
+    try {
+      payload = (await res.json()) as Record<string, unknown>;
+    } catch {
+      payload = null;
+    }
+    const code =
+      typeof payload?.code === 'string'
+        ? payload.code
+        : res.status === 423
+          ? 'ACCOUNT_BLOCKED'
+          : res.status === 429
+            ? 'RATE_LIMIT_EXCEEDED'
+            : res.status === 403
+              ? 'FORBIDDEN'
+              : res.status === 401
+                ? 'UNAUTHORIZED'
+                : 'API_ERROR';
+    const message =
+      typeof payload?.message === 'string'
+        ? payload.message
+        : `API ${res.status}: ${res.statusText || 'Request failed'}`;
+    return new ApiClientError(res.status, code, message, {
+      retryAfterSeconds:
+        typeof payload?.retryAfterSeconds === 'number' ? payload.retryAfterSeconds : undefined,
+      errors: Array.isArray(payload?.errors) ? payload.errors.map(String) : undefined,
+    });
+  }
+
+  async function tryRefreshSession(): Promise<string | null> {
+    const rt = getRefreshToken?.();
+    if (!rt) return null;
+    try {
+      const refreshRes = await fetch(`${cleanBase}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: rt }),
+      });
+      if (!refreshRes.ok) return null;
+      const body = (await refreshRes.json()) as { accessToken?: string; refreshToken?: string };
+      if (body.accessToken && body.refreshToken) {
+        onTokensUpdated?.({ accessToken: body.accessToken, refreshToken: body.refreshToken });
+        return body.accessToken;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  async function requestJson<T>(path: string, init?: RequestInit, allowRetry = true): Promise<T> {
     const token = getToken?.();
-    const res = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, {
+    const res = await fetch(`${cleanBase}${path}`, {
       ...init,
       headers: {
         'Content-Type': 'application/json',
@@ -452,8 +546,31 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         ...(init?.headers ?? {}),
       },
     });
+    if (res.status === 401 && allowRetry && !path.startsWith('/auth/')) {
+      const freshToken = await tryRefreshSession();
+      if (freshToken) {
+        return requestJson<T>(
+          path,
+          {
+            ...init,
+            headers: {
+              ...(init?.headers ?? {}),
+              Authorization: `Bearer ${freshToken}`,
+            },
+          },
+          false,
+        );
+      }
+    }
     if (!res.ok) {
-      throw new Error(`API ${res.status}: ${res.statusText}`);
+      const err = await parseApiError(res);
+      if (
+        (err.status === 401 || err.status === 423 || err.code === 'ACCOUNT_BLOCKED') &&
+        !path.startsWith('/auth/')
+      ) {
+        onAuthFailure?.({ status: err.status, code: err.code, message: err.message });
+      }
+      throw err;
     }
     return (await res.json()) as T;
   }
@@ -635,8 +752,13 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       getUsers: () => get<CrmUserRecord[]>('/users'),
       createUser: (input) => post<CrmUserRecord>('/users', input),
       updateUser: (id, patch) => patchReq<CrmUserRecord | null>(`/users/${id}`, patch),
+      blockUser: (id, reason) => patchReq<CrmUserRecord | null>(`/users/${id}/block`, { reason }),
+      unblockUser: (id) => patchReq<CrmUserRecord | null>(`/users/${id}/unblock`, {}),
+      triggerUserPasswordReset: (id) =>
+        post<{ sent: boolean; message: string }>(`/users/${id}/reset-password`, {}),
       getRolesMatrix: () => get<RoleMatrixRow[]>('/roles'),
-      saveRoleMatrixRow: (row) => post<RoleMatrixRow>('/roles', row),
+      saveRoleMatrixRow: (row, originalRoleName) =>
+        post<RoleMatrixRow>('/roles', { ...row, originalRoleName }),
       getIntegrations: () => get<IntegrationRecord[]>('/integrations'),
       updateIntegration: (id, patch) => patchReq<IntegrationRecord | null>(`/integrations/${id}`, patch),
       getCompliance: () => get<ComplianceItemRecord[]>('/compliance'),
@@ -650,6 +772,8 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       resetPassword: (token, newPassword) => post('/auth/reset-password', { token, newPassword }),
       changePassword: (currentPassword, newPassword) =>
         post('/auth/change-password', { currentPassword, newPassword }),
+      logoutSession: (refreshToken) =>
+        refreshToken ? post('/auth/logout', { refreshToken }) : post('/auth/logout-all', {}),
       getCustomer360ById: (id) => get(`/crm/customers/${encodeURIComponent(id)}/360`),
       getRentalDashboard: () => get('/rentals/dashboard'),
       getRentalLeases: () => get('/rentals/leases'),
@@ -1372,8 +1496,10 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     getUsers: () => mockReturn(readMockDb().users),
     createUser: async (input) => {
       const db = readMockDb();
-      const created: CrmUserRecord = { id: `USR-${100 + db.users.length}`, ...input };
+      const { password: _ignored, ...rest } = input;
+      const created: CrmUserRecord = { id: `USR-${100 + db.users.length}`, ...rest };
       db.users.unshift(created);
+      appendAudit(db, 'Vikramaditya Sen', 'USER_CREATED', `User:${created.id}`, `Invited ${created.email} (${created.role}).`);
       writeMockDb(db);
       return mockReturn(created);
     },
@@ -1383,6 +1509,55 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       db.users = db.users.map((u) => (u.id === id ? (updated = { ...u, ...patch }) : u));
       writeMockDb(db);
       return mockReturn(updated);
+    },
+    blockUser: async (id, reason) => {
+      const db = readMockDb();
+      let updated: CrmUserRecord | null = null;
+      db.users = db.users.map((u) =>
+        u.id === id
+          ? (updated = {
+              ...u,
+              active: false,
+              blockedAt: new Date().toISOString(),
+              blockedReason: reason.trim(),
+            })
+          : u,
+      );
+      if (updated) {
+        appendAudit(db, 'Vikramaditya Sen', 'USER_BLOCKED', `User:${id}`, `Blocked ${(updated as CrmUserRecord).email}: ${reason.trim()}`);
+      }
+      writeMockDb(db);
+      return mockReturn(updated);
+    },
+    unblockUser: async (id) => {
+      const db = readMockDb();
+      let updated: CrmUserRecord | null = null;
+      db.users = db.users.map((u) =>
+        u.id === id
+          ? (updated = {
+              ...u,
+              active: true,
+              blockedAt: undefined,
+              blockedReason: undefined,
+            })
+          : u,
+      );
+      if (updated) {
+        appendAudit(db, 'Vikramaditya Sen', 'USER_UNBLOCKED', `User:${id}`, `Restored access for ${(updated as CrmUserRecord).email}`);
+      }
+      writeMockDb(db);
+      return mockReturn(updated);
+    },
+    triggerUserPasswordReset: async (id) => {
+      const db = readMockDb();
+      const target = db.users.find((u) => u.id === id);
+      if (!target) throw new ApiClientError(404, 'NOT_FOUND', 'User not found');
+      appendAudit(db, 'Vikramaditya Sen', 'USER_PASSWORD_RESET_TRIGGERED', `User:${id}`, `Dispatched reset link to ${target.email}`);
+      writeMockDb(db);
+      return mockReturn({
+        sent: true,
+        message: `Password reset email dispatched to ${target.email} (demo token: mock-reset-token-propcrm).`,
+      });
     },
     getRolesMatrix: () => mockReturn(readMockDb().rolesMatrix),
     saveRoleMatrixRow: async (row, originalRoleName) => {
@@ -1423,10 +1598,33 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     loginWithPassword: async ({ email, password }) => {
       const clean = email.trim().toLowerCase();
       if (!password || password.length < 6) {
-        throw new Error('Password must be at least 6 characters.');
+        throw new ApiClientError(400, 'VALIDATION_ERROR', 'Password must be at least 6 characters.');
       }
       const db = readMockDb();
       const matched = db.users.find((u) => u.email.toLowerCase() === clean);
+      if (matched && (!matched.active || matched.blockedAt)) {
+        throw new ApiClientError(
+          423,
+          'ACCOUNT_BLOCKED',
+          matched.blockedReason
+            ? `Account blocked: ${matched.blockedReason}`
+            : 'Your account has been blocked by an administrator.',
+        );
+      }
+      const roleLower = matched?.role.toLowerCase() ?? '';
+      const persona = roleLower.includes('admin')
+        ? 'admin'
+        : roleLower.includes('manager')
+          ? 'manager'
+          : roleLower.includes('account')
+            ? 'accounts'
+            : roleLower.includes('editor')
+              ? 'content_editor'
+              : roleLower.includes('partner')
+                ? 'partner'
+                : matched
+                  ? 'agent'
+                  : 'customer';
       return mockReturn({
         accessToken: `mock-jwt-${Date.now()}`,
         refreshToken: `mock-refresh-${Date.now()}`,
@@ -1436,8 +1634,9 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
               name: matched.name,
               email: matched.email,
               roleLabel: matched.role,
-              persona: matched.role.toLowerCase().includes('admin') ? 'admin' : 'agent',
+              persona,
               dataScope: matched.dataScope,
+              teamName: matched.team,
             }
           : {
               id: 'USR-CUSTOMER-01',
@@ -1470,14 +1669,28 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       }),
     resetPassword: async (token, newPassword) => {
       if (!token.trim() || newPassword.length < 8) {
-        throw new Error('Valid reset token and minimum 8-character password required.');
+        throw new ApiClientError(
+          400,
+          'VALIDATION_ERROR',
+          'Valid reset token and minimum 8-character password required.',
+        );
       }
       return mockReturn({
         reset: true,
         message: 'Password updated cleanly. You may sign in with your new credentials.',
       });
     },
-    changePassword: async () => mockReturn({ changed: true }),
+    changePassword: async (currentPassword, newPassword) => {
+      if (!currentPassword || newPassword.length < 8 || currentPassword === newPassword) {
+        throw new ApiClientError(
+          400,
+          'VALIDATION_ERROR',
+          'New password must be at least 8 characters and differ from current password.',
+        );
+      }
+      return mockReturn({ changed: true, message: 'Password updated successfully.' });
+    },
+    logoutSession: async () => mockReturn({ loggedOut: true }),
 
     getCustomer360ById: async (contactIdOrName) => {
       const db = readMockDb();

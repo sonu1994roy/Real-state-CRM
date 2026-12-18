@@ -30,25 +30,53 @@ model Tenant {
   rentInvoices        RentInvoice[]
   paymentTransactions PaymentTransaction[]
   auditLogs           AuditLog[]
+  roleDefinitions     RoleDefinition[]
+}
+
+model RoleDefinition {
+  id          String   @id @default(cuid())
+  tenantId    String
+  roleName    String
+  dataScope   String   @default("Team") // Own | Team | Project | Tenant
+  leads       String   @default("Team + Reassign")
+  inventory   String   @default("Read")
+  bookings    String   @default("Read")
+  website     String   @default("None")
+  auditExport String   @default("None")
+  permissions String[]
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, roleName])
+  @@index([tenantId])
 }
 
 model User {
-  id           String    @id @default(cuid())
-  tenantId     String
-  email        String
-  phone        String
-  passwordHash String
-  name         String
-  roleLabel    String
-  persona      String    @default("agent") // agent | manager | admin | accounts | content_editor | partner | customer
-  dataScope    String    @default("own") // own | team | project | business_unit | tenant
-  teamName     String    @default("Direct Sales")
-  permissions  String[]
-  mfaEnabled   Boolean   @default(false)
-  active       Boolean   @default(true)
-  deletedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                  String    @id @default(cuid())
+  tenantId            String
+  email               String
+  phone               String
+  passwordHash        String
+  name                String
+  roleLabel           String
+  persona             String    @default("agent") // agent | manager | admin | accounts | content_editor | partner | customer
+  dataScope           String    @default("own") // own | team | project | business_unit | tenant
+  teamName            String    @default("Direct Sales")
+  permissions         String[]
+  mfaEnabled          Boolean   @default(false)
+  active              Boolean   @default(true)
+  blockedAt           DateTime?
+  blockedReason       String?
+  blockedBy           String?
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  deletedAt           DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   tenant              Tenant               @relation(fields: [tenantId], references: [id])
   refreshTokens       RefreshToken[]

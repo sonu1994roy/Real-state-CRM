@@ -10,10 +10,39 @@ import type {
   PublicProjectDto,
 } from '@propcrm/types';
 
+const WEB_ACCESS_TOKEN_KEY = 'propcrm_web_access_token_v1';
+const WEB_REFRESH_TOKEN_KEY = 'propcrm_web_refresh_token_v1';
+
+export function saveWebAuthTokens(tokens: { accessToken?: string; refreshToken?: string }): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (tokens.accessToken) window.localStorage.setItem(WEB_ACCESS_TOKEN_KEY, tokens.accessToken);
+    if (tokens.refreshToken) window.localStorage.setItem(WEB_REFRESH_TOKEN_KEY, tokens.refreshToken);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function clearWebAuthTokens(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(WEB_ACCESS_TOKEN_KEY);
+    window.localStorage.removeItem(WEB_REFRESH_TOKEN_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export const publicApiClient = createApiClient({
   baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1',
   useMock: process.env.NEXT_PUBLIC_USE_MOCK !== 'false',
   mockDelayMs: 0,
+  getToken: () =>
+    typeof window !== 'undefined' ? window.localStorage.getItem(WEB_ACCESS_TOKEN_KEY) : null,
+  getRefreshToken: () =>
+    typeof window !== 'undefined' ? window.localStorage.getItem(WEB_REFRESH_TOKEN_KEY) : null,
+  onTokensUpdated: (tokens) => saveWebAuthTokens(tokens),
+  onAuthFailure: () => clearWebAuthTokens(),
 });
 
 export async function getPublicPortalBundle(): Promise<PublicPortalBundleDto> {

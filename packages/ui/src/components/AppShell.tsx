@@ -19,6 +19,7 @@ export interface AppShellProps {
   userRoleLabel?: string;
   notificationCount?: number;
   onOpenNotifications?: () => void;
+  userActionsSlot?: ReactNode;
   children: ReactNode;
 }
 
@@ -37,6 +38,7 @@ export function AppShell({
   userRoleLabel,
   notificationCount = 0,
   onOpenNotifications,
+  userActionsSlot,
   children,
 }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -209,6 +211,7 @@ export function AppShell({
                     <p className="text-[12px] leading-4 text-[var(--pc-text-muted)]">{userRoleLabel}</p>
                   ) : null}
                 </div>
+                {userActionsSlot}
               </div>
             ) : null}
           </div>

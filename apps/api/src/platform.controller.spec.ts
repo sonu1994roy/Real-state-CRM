@@ -12,8 +12,8 @@ describe('PlatformController', () => {
     expect(res.service).toBe('propcrm-api');
   });
 
-  it('returns tenant modules and RBAC context', () => {
-    const ctx = controller.getSessionContext();
+  it('returns tenant modules and RBAC context', async () => {
+    const ctx = await controller.getSessionContext();
     expect(ctx.tenant.currency).toBe('INR');
     expect(ctx.tenant.modules['module.builder']).toBe(true);
     expect(ctx.user.permissions).toContain('leads:read');

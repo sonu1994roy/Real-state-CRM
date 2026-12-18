@@ -18,6 +18,9 @@ export interface CrmUserRecord {
   team: string;
   dataScope: 'own' | 'team' | 'project' | 'business_unit' | 'tenant';
   active: boolean;
+  blockedAt?: string;
+  blockedReason?: string;
+  lastLoginAt?: string;
   targetMinor: number;
   achievedMinor: number;
 }
@@ -137,7 +140,7 @@ export const MOCK_USERS: CrmUserRecord[] = [
   { id: 'USR-09', name: 'Ritesh Bose', email: 'ritesh@apexhorizon.in', phone: '+91 98300 20009', role: 'Marketing Lead', team: 'Growth', dataScope: 'tenant', active: true, targetMinor: 0, achievedMinor: 0 },
   { id: 'USR-10', name: 'Neha Verma', email: 'neha@apexhorizon.in', phone: '+91 98110 20010', role: 'Admin', team: 'Operations', dataScope: 'tenant', active: true, targetMinor: 0, achievedMinor: 0 },
   { id: 'USR-11', name: 'Arjun Malhotra', email: 'arjun@bridgecapital.in', phone: '+91 98100 30011', role: 'Channel Partner', team: 'Partner Network', dataScope: 'own', active: true, targetMinor: 6000000000, achievedMinor: 4500000000 },
-  { id: 'USR-12', name: 'Farhan Siddiqui', email: 'farhan@apexhorizon.in', phone: '+91 98450 20012', role: 'Sales Agent', team: 'Brokerage Resale', dataScope: 'own', active: false, targetMinor: 5000000000, achievedMinor: 1200000000 },
+  { id: 'USR-12', name: 'Farhan Siddiqui', email: 'farhan@apexhorizon.in', phone: '+91 98450 20012', role: 'Sales Agent', team: 'Brokerage Resale', dataScope: 'own', active: false, blockedAt: '2026-12-10T09:00:00Z', blockedReason: 'Offboarding & access review hold', targetMinor: 5000000000, achievedMinor: 1200000000 },
 ];
 
 export const MOCK_CONTACTS: CrmContactRecord[] = [

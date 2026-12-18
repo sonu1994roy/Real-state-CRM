@@ -42,6 +42,14 @@ export class AuthController {
     return this.auth.logout(dto.refreshToken);
   }
 
+  @UseGuards(JwtRbacGuard)
+  @ApiBearerAuth()
+  @Post('logout-all')
+  @ApiOperation({ summary: 'Revoke all active refresh sessions for signed-in user' })
+  logoutAll(@Req() req: { actor: AuthenticatedActor }) {
+    return this.auth.logoutAll(req.actor.userId);
+  }
+
   @Post('forgot-password')
   @ApiOperation({ summary: 'Non-enumerating password reset request' })
   forgotPassword(@Body() dto: ForgotPasswordDto) {

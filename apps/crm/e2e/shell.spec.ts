@@ -273,17 +273,46 @@ test.describe('PropCRM Full Modules, Gallery, Role Dashboards & Responsive Gates
     await page.getByRole('tab', { name: /Payment Ledger & Receipts/i }).click();
     await expect(page.getByText('UTR-E2E-88219').first()).toBeVisible();
 
-    // C3. Admin Users Edit & RBAC Role Creation
+    // C3. Admin Users Edit, Invite, Block Filter & RBAC Role Creation
     await page.goto('/admin/users');
     await page.getByRole('button', { name: 'View' }).first().click();
     await page.getByLabel('Data Scope').selectOption('project');
     await page.getByRole('button', { name: 'Save User' }).click();
+    await page.getByRole('button', { name: /^Blocked/i }).click();
+    await expect(page.getByText('Farhan Siddiqui')).toBeVisible();
+    await page.getByRole('button', { name: /^All Users/i }).click();
+
     await page.goto('/admin/roles');
     await page.getByRole('button', { name: 'Create Role' }).click();
     await page.getByLabel('Role Name').fill('Finance Reviewer');
     await page.getByLabel('Row Data Scope').selectOption('Tenant');
     await page.getByRole('button', { name: 'Save Role Permissions' }).click();
     await expect(page.getByText('Finance Reviewer').first()).toBeVisible();
+
+    // C4. Landing, Blocked Login Guard, Forgot & Reset Password Flows
+    await page.goto('/welcome');
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Unified Control for Real Estate/i }),
+    ).toBeVisible();
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Blocked Account' }).click();
+    await page.getByRole('button', { name: 'Sign In to Workspace' }).click();
+    await expect(page.getByRole('alert')).toContainText(/Suspended|blocked/i);
+
+    await page.goto('/forgot-password');
+    await page.getByLabel('Work Email').fill('priya@apexhorizon.in');
+    await page.getByRole('button', { name: 'Send Reset Instructions' }).click();
+    await expect(page.getByRole('status')).toContainText(/password reset instructions/i);
+    await page.getByRole('link', { name: 'Continue to Set New Password' }).click();
+    await page.getByLabel('New Password (min 8 chars)').fill('PropCrm#New2027');
+    await page.getByLabel('Confirm New Password').fill('PropCrm#New2027');
+    await page.getByRole('button', { name: 'Update Password' }).click();
+    await expect(page.getByText('Password Updated Successfully')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Continue to Sign In' }).click();
+    await page.getByRole('button', { name: 'Super Admin' }).click();
+    await page.getByRole('button', { name: 'Sign In to Workspace' }).click();
+    await expect(page).toHaveURL(/\/$/);
 
     // D. Website CMS Homepage Configurator
     await page.goto('/website/dashboard');

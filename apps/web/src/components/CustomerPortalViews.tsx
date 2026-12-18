@@ -12,7 +12,8 @@ import {
   formatArea,
   formatINR,
 } from '@propcrm/ui';
-import { publicApiClient } from '@/lib/publicApi';
+import { ApiClientError } from '@propcrm/api-client';
+import { publicApiClient, saveWebAuthTokens } from '@/lib/publicApi';
 import { usePortalContext } from '@/lib/portalContext';
 import { PropertyCard } from './PropertyCard';
 import { CheckCircle2, FileText, Trash2 } from 'lucide-react';
@@ -210,18 +211,24 @@ export function CustomerAuthView({ mode }: { mode: 'login' | 'register' | 'forgo
         return;
       }
       if (mode === 'register') {
-        await publicApiClient.registerWithPassword({ name, phone, email, password });
+        const regRes = await publicApiClient.registerWithPassword({ name, phone, email, password });
+        saveWebAuthTokens(regRes);
       } else {
         const res = await publicApiClient.loginWithPassword({ email, password });
         if (res.requires2fa) {
           setInfoMsg(res.message ?? '2FA verification required');
           return;
         }
+        saveWebAuthTokens(res);
       }
       setLoggedIn(true);
       setDone(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Authentication request failed');
+      if (e instanceof ApiClientError && (e.status === 423 || e.code === 'ACCOUNT_BLOCKED')) {
+        setError(`Account blocked/locked: ${e.message}`);
+      } else {
+        setError(e instanceof Error ? e.message : 'Authentication request failed');
+      }
     }
   };
 

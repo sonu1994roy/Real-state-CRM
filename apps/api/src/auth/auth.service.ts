@@ -1,13 +1,17 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'node:crypto';
-import { PrismaService } from '../prisma/prisma.service';
 import type { AuthenticatedActor } from '../common/guards/rbac.guard';
+import { EmailService } from '../mail/email.service';
+import { PrismaService } from '../prisma/prisma.service';
 import type {
   ChangePasswordDto,
   ForgotPasswordDto,
@@ -20,12 +24,32 @@ function sha256(val: string): string {
   return createHash('sha256').update(val).digest('hex');
 }
 
+const MAX_FAILED_LOGINS = Number(process.env.AUTH_MAX_FAILED_LOGINS ?? 5);
+const LOCKOUT_MINUTES = Number(process.env.AUTH_LOCKOUT_MINUTES ?? 15);
+
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    @Optional() private readonly emailService?: EmailService,
   ) {}
+
+  private async writeAudit(
+    tenantId: string,
+    actor: string,
+    action: string,
+    entity: string,
+    details: string,
+  ): Promise<void> {
+    try {
+      await this.prisma.auditLog.create({
+        data: { tenantId, actor, action, entity, details },
+      });
+    } catch {
+      // Never block core auth operation if audit table write fails in degraded mode
+    }
+  }
 
   private async issueSessionTokens(user: {
     id: string;
@@ -82,6 +106,7 @@ export class AuthService {
         roleLabel: user.roleLabel,
         persona: user.persona,
         dataScope: user.dataScope,
+        teamName: user.teamName,
         permissions: user.permissions,
       },
       tenant: {
@@ -99,7 +124,6 @@ export class AuthService {
       where: {
         email: dto.email.trim().toLowerCase(),
         ...(dto.tenantId ? { tenantId: dto.tenantId } : {}),
-        active: true,
         deletedAt: null,
       },
       include: { tenant: true },
@@ -110,8 +134,58 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    if (!user.active || user.blockedAt) {
+      await this.writeAudit(
+        user.tenantId,
+        user.email,
+        'AUTH_BLOCKED_LOGIN_ATTEMPT',
+        `User:${user.id}`,
+        user.blockedReason ?? 'Attempted login on blocked account',
+      );
+      throw new HttpException(
+        {
+          code: 'ACCOUNT_BLOCKED',
+          message: user.blockedReason
+            ? `Your account has been blocked: ${user.blockedReason}`
+            : 'Your account has been blocked by an administrator. Please contact your Super Admin.',
+        },
+        HttpStatus.LOCKED,
+      );
+    }
+
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const waitMins = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000));
+      throw new HttpException(
+        {
+          code: 'ACCOUNT_LOCKED',
+          message: `Account temporarily locked after repeated failed sign-in attempts. Try again in ${waitMins} minute(s) or reset your password.`,
+        },
+        HttpStatus.LOCKED,
+      );
+    }
+
     const passwordOk = await bcrypt.compare(dto.password, user.passwordHash);
     if (!passwordOk) {
+      const nextFailures = (user.failedLoginAttempts ?? 0) + 1;
+      const shouldLock = nextFailures >= MAX_FAILED_LOGINS;
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: nextFailures,
+          ...(shouldLock
+            ? { lockedUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60_000) }
+            : {}),
+        },
+      });
+      if (shouldLock) {
+        await this.writeAudit(
+          user.tenantId,
+          user.email,
+          'AUTH_BRUTEFORCE_LOCKED',
+          `User:${user.id}`,
+          `Locked for ${LOCKOUT_MINUTES}m after ${nextFailures} invalid password attempts`,
+        );
+      }
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -126,6 +200,23 @@ export class AuthService {
         throw new UnauthorizedException('Invalid 2FA verification code');
       }
     }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+      },
+    });
+
+    await this.writeAudit(
+      user.tenantId,
+      user.email,
+      'AUTH_LOGIN_SUCCESS',
+      `User:${user.id}`,
+      `${user.roleLabel} signed in (${user.dataScope} scope)`,
+    );
 
     return this.issueSessionTokens(user);
   }
@@ -177,6 +268,23 @@ export class AuthService {
       },
     });
 
+    const portalBase = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    await this.emailService?.sendWelcomeInvite({
+      name: createdUser.name,
+      email: createdUser.email,
+      roleLabel: 'Customer Portal',
+      tenantName: tenant.name,
+      loginUrl: `${portalBase.replace(/\/$/, '')}/login`,
+    });
+
+    await this.writeAudit(
+      tenant.id,
+      email,
+      'AUTH_REGISTER',
+      `User:${createdUser.id}`,
+      'Self-registered customer portal account',
+    );
+
     return this.issueSessionTokens(createdUser);
   }
 
@@ -189,6 +297,19 @@ export class AuthService {
 
     if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
       throw new UnauthorizedException('Refresh token invalid or expired');
+    }
+    if (!stored.user.active || stored.user.blockedAt || stored.user.deletedAt) {
+      await this.prisma.refreshToken.updateMany({
+        where: { userId: stored.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      throw new HttpException(
+        {
+          code: 'ACCOUNT_BLOCKED',
+          message: stored.user.blockedReason ?? 'Your account has been blocked by an administrator.',
+        },
+        HttpStatus.LOCKED,
+      );
     }
 
     // Rotate refresh token: revoke the spent one immediately
@@ -208,13 +329,21 @@ export class AuthService {
     return { loggedOut: true };
   }
 
+  async logoutAll(userId: string) {
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return { loggedOutAll: true };
+  }
+
   /**
    * Neutral non-enumerating password reset request per Phase 9 security requirement.
    */
   async forgotPassword(dto: ForgotPasswordDto) {
     const email = dto.email.trim().toLowerCase();
     const user = await this.prisma.user.findFirst({
-      where: { email, active: true, deletedAt: null },
+      where: { email, active: true, blockedAt: null, deletedAt: null },
     });
     if (user) {
       const rawToken = randomBytes(24).toString('hex');
@@ -225,6 +354,25 @@ export class AuthService {
           expiresAt: new Date(Date.now() + 30 * 60 * 1000),
         },
       });
+      const baseOrigin =
+        user.persona === 'customer'
+          ? process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+          : process.env.CRM_APP_URL || 'http://localhost:5173';
+      const resetUrl = `${baseOrigin.replace(/\/$/, '')}/reset-password?token=${rawToken}`;
+      await this.emailService?.sendPasswordReset({
+        name: user.name,
+        email: user.email,
+        resetToken: rawToken,
+        resetUrl,
+        expiresMinutes: 30,
+      });
+      await this.writeAudit(
+        user.tenantId,
+        user.email,
+        'AUTH_PASSWORD_RESET_REQUESTED',
+        `User:${user.id}`,
+        'Expiring 30m password reset email dispatched',
+      );
     }
     return {
       accepted: true,
@@ -235,7 +383,8 @@ export class AuthService {
 
   async resetPassword(dto: ResetPasswordDto) {
     const rec = await this.prisma.passwordResetToken.findUnique({
-      where: { tokenHash: sha256(dto.token) },
+      where: { tokenHash: sha256(dto.token.trim()) },
+      include: { user: true },
     });
     if (!rec || rec.usedAt || rec.expiresAt < new Date()) {
       throw new BadRequestException('Reset token is invalid or expired');
@@ -244,7 +393,7 @@ export class AuthService {
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: rec.userId },
-        data: { passwordHash },
+        data: { passwordHash, failedLoginAttempts: 0, lockedUntil: null },
       }),
       this.prisma.passwordResetToken.update({
         where: { id: rec.id },
@@ -255,6 +404,19 @@ export class AuthService {
         data: { revokedAt: new Date() },
       }),
     ]);
+
+    await this.emailService?.sendPasswordChanged({
+      name: rec.user.name,
+      email: rec.user.email,
+    });
+    await this.writeAudit(
+      rec.user.tenantId,
+      rec.user.email,
+      'AUTH_PASSWORD_RESET_COMPLETED',
+      `User:${rec.userId}`,
+      'Password updated via reset token and active sessions revoked',
+    );
+
     return { reset: true, message: 'Password updated successfully.' };
   }
 
@@ -263,9 +425,27 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(dto.currentPassword, user.passwordHash))) {
       throw new UnauthorizedException('Current password does not match');
     }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException('New password must be different from your current password');
+    }
     const passwordHash = await bcrypt.hash(dto.newPassword, 10);
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-    return { changed: true };
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    await this.emailService?.sendPasswordChanged({ name: user.name, email: user.email });
+    await this.writeAudit(
+      user.tenantId,
+      user.email,
+      'AUTH_PASSWORD_CHANGED',
+      `User:${user.id}`,
+      'User updated own password and revoked prior refresh tokens',
+    );
+    return { changed: true, message: 'Password updated successfully.' };
   }
 
   async sendOtp(phone: string, purpose = 'owner_submission') {

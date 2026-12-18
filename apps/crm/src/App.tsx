@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   AppShell,
   CommandPalette,
@@ -11,7 +11,15 @@ import {
 } from '@propcrm/ui';
 import type { DashboardPersona } from '@propcrm/types';
 import { DEMO_TENANTS, type DemoTenantKey } from '@propcrm/api-client';
+import { KeyRound, LogOut } from 'lucide-react';
 import { CRM_NAV_GROUPS } from './navigation';
+import {
+  CrmForgotPasswordPage,
+  CrmLandingPage,
+  CrmLoginPage,
+  CrmResetPasswordPage,
+  CrmSecurityModal,
+} from './features/auth/CrmAuthPages';
 import { RoleDashboardPage } from './features/dashboard/RoleDashboardPage';
 import { ComponentGalleryPage } from './features/gallery/ComponentGalleryPage';
 import { LeadsPage } from './features/crm/LeadsPage';
@@ -95,20 +103,27 @@ function CrmShellLayout() {
     demoPersona,
     setDemoPersona,
     moduleOverrides,
+    isAuthenticated,
+    isMockMode,
+    authUser,
+    refreshToken,
+    signOut,
   } = useAppStore();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [securityOpen, setSecurityOpen] = useState(false);
 
   const sessionQuery = useQuery({
-    queryKey: ['session', demoTenant, demoPersona],
+    queryKey: ['session', demoTenant, demoPersona, authUser?.id ?? 'demo'],
     queryFn: () => apiClient.getSessionContext({ tenantKey: demoTenant, persona: demoPersona }),
+    enabled: isAuthenticated,
     placeholderData: (prev) => prev,
   });
 
   const filteredGroups = useMemo(() => {
     const modules = resolveTenantModules(demoTenant, moduleOverrides);
-    const permissions = sessionQuery.data?.user.permissions ?? ['*:*'];
+    const permissions = authUser?.permissions ?? sessionQuery.data?.user.permissions ?? ['*:*'];
     return filterNavigationGroups(CRM_NAV_GROUPS, modules, permissions);
-  }, [demoTenant, moduleOverrides, sessionQuery.data?.user.permissions]);
+  }, [authUser?.permissions, demoTenant, moduleOverrides, sessionQuery.data?.user.permissions]);
 
   const commandItems = useMemo<CommandItem[]>(() => {
     return filteredGroups.flatMap((group) =>
@@ -122,6 +137,10 @@ function CrmShellLayout() {
     );
   }, [filteredGroups, navigate]);
 
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
   return (
     <>
       <AppShell
@@ -133,8 +152,38 @@ function CrmShellLayout() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        userLabel={sessionQuery.data?.user.name}
-        userRoleLabel={sessionQuery.data?.user.roleLabel}
+        userLabel={authUser?.name ?? sessionQuery.data?.user.name}
+        userRoleLabel={authUser?.roleLabel ?? sessionQuery.data?.user.roleLabel}
+        userActionsSlot={
+          <div className="ml-1 flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setSecurityOpen(true)}
+              aria-label="Account Security and Password"
+              title="Security & Update Password"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--pc-border)] text-[var(--pc-text-secondary)] hover:bg-[var(--pc-surface-muted)]"
+            >
+              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await apiClient.logoutSession(refreshToken ?? undefined);
+                } catch {
+                  // Ignore in offline/mock
+                }
+                signOut(null);
+                navigate('/login');
+              }}
+              aria-label="Sign Out"
+              title="Sign Out"
+              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--pc-border)] text-[var(--pc-text-secondary)] hover:bg-[var(--pc-surface-muted)]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        }
         notificationCount={3}
         onOpenNotifications={() =>
           pushToast({
@@ -144,40 +193,42 @@ function CrmShellLayout() {
           })
         }
         topbarControls={
-          <div className="flex min-w-0 items-center gap-1.5">
-            <label className="sr-only" htmlFor="demo-tenant-select">
-              Demo Tenant Mode
-            </label>
-            <select
-              id="demo-tenant-select"
-              aria-label="Demo Tenant Mode"
-              value={demoTenant}
-              onChange={(e) => setDemoTenant(e.target.value as DemoTenantKey)}
-              className="h-9 max-w-[110px] truncate rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-bg)] px-2 text-xs font-medium text-[var(--pc-text)] sm:max-w-none"
-            >
-              <option value="builder">Builder Tenant</option>
-              <option value="brokerage">Brokerage Tenant</option>
-              <option value="unified">Unified (All Modules)</option>
-            </select>
+          isMockMode ? (
+            <div className="flex min-w-0 items-center gap-1.5">
+              <label className="sr-only" htmlFor="demo-tenant-select">
+                Demo Tenant Mode
+              </label>
+              <select
+                id="demo-tenant-select"
+                aria-label="Demo Tenant Mode"
+                value={demoTenant}
+                onChange={(e) => setDemoTenant(e.target.value as DemoTenantKey)}
+                className="h-9 max-w-[110px] truncate rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-bg)] px-2 text-xs font-medium text-[var(--pc-text)] sm:max-w-none"
+              >
+                <option value="builder">Builder Tenant</option>
+                <option value="brokerage">Brokerage Tenant</option>
+                <option value="unified">Unified (All Modules)</option>
+              </select>
 
-            <label className="sr-only" htmlFor="demo-persona-select">
-              Demo Role Dashboard
-            </label>
-            <select
-              id="demo-persona-select"
-              aria-label="Demo Role Dashboard"
-              value={demoPersona}
-              onChange={(e) => setDemoPersona(e.target.value as DashboardPersona)}
-              className="h-9 max-w-[110px] truncate rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-bg)] px-2 text-xs font-medium text-[var(--pc-text)] sm:max-w-none"
-            >
-              <option value="agent">Role: Agent</option>
-              <option value="manager">Role: Manager</option>
-              <option value="admin">Role: Admin</option>
-              <option value="accounts">Role: Accounts</option>
-              <option value="content_editor">Role: Content Editor</option>
-              <option value="partner">Role: Partner</option>
-            </select>
-          </div>
+              <label className="sr-only" htmlFor="demo-persona-select">
+                Demo Role Dashboard
+              </label>
+              <select
+                id="demo-persona-select"
+                aria-label="Demo Role Dashboard"
+                value={demoPersona}
+                onChange={(e) => setDemoPersona(e.target.value as DashboardPersona)}
+                className="h-9 max-w-[110px] truncate rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-bg)] px-2 text-xs font-medium text-[var(--pc-text)] sm:max-w-none"
+              >
+                <option value="agent">Role: Agent</option>
+                <option value="manager">Role: Manager</option>
+                <option value="admin">Role: Admin</option>
+                <option value="accounts">Role: Accounts</option>
+                <option value="content_editor">Role: Content Editor</option>
+                <option value="partner">Role: Partner</option>
+              </select>
+            </div>
+          ) : null
         }
       >
         <Routes>
@@ -269,6 +320,8 @@ function CrmShellLayout() {
         onClose={() => setPaletteOpen(false)}
         items={commandItems}
       />
+
+      <CrmSecurityModal open={securityOpen} onClose={() => setSecurityOpen(false)} />
     </>
   );
 }
@@ -277,7 +330,13 @@ export function App() {
   return (
     <ToastProvider>
       <BrowserRouter>
-        <CrmShellLayout />
+        <Routes>
+          <Route path="/welcome" element={<CrmLandingPage />} />
+          <Route path="/login" element={<CrmLoginPage />} />
+          <Route path="/forgot-password" element={<CrmForgotPasswordPage />} />
+          <Route path="/reset-password" element={<CrmResetPasswordPage />} />
+          <Route path="*" element={<CrmShellLayout />} />
+        </Routes>
       </BrowserRouter>
     </ToastProvider>
   );

@@ -1,5 +1,5 @@
-import { Controller, Get, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Optional, Query, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   DashboardPersona,
   DashboardSummaryDto,
@@ -8,10 +8,14 @@ import {
   PublicSiteHealthDto,
   SessionContextDto,
 } from './common/dto/platform.dto';
+import { JwtRbacGuard, type AuthenticatedActor } from './common/guards/rbac.guard';
+import { PrismaService } from './prisma/prisma.service';
 
 @ApiTags('Platform')
 @Controller()
 export class PlatformController {
+  constructor(@Optional() private readonly prisma?: PrismaService) {}
+
   @Get('health')
   @ApiOperation({ summary: 'Service health check' })
   @ApiOkResponse({ type: HealthResponseDto })
@@ -25,9 +29,40 @@ export class PlatformController {
   }
 
   @Get('session/context')
-  @ApiOperation({ summary: 'Active tenant module flags and current user RBAC context' })
+  @UseGuards(JwtRbacGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Active tenant module flags and current authenticated user RBAC context' })
   @ApiOkResponse({ type: SessionContextDto })
-  getSessionContext(): SessionContextDto {
+  async getSessionContext(@Req() req?: { actor?: AuthenticatedActor }): Promise<SessionContextDto> {
+    if (req?.actor && this.prisma) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: req.actor.userId },
+        include: { tenant: true },
+      });
+      if (user) {
+        return {
+          tenant: {
+            id: user.tenant.id,
+            name: user.tenant.name,
+            currency: user.tenant.currency,
+            businessModel: user.tenant.businessModel as 'builder' | 'brokerage' | 'hybrid',
+            modules: (user.tenant.modulesJson ?? {}) as Record<string, boolean>,
+          },
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            roleLabel: user.roleLabel,
+            persona: (Object.values(DashboardPersona).includes(user.persona as DashboardPersona)
+              ? user.persona
+              : DashboardPersona.MANAGER) as DashboardPersona,
+            dataScope: user.dataScope as DataScope,
+            permissions: user.permissions,
+          },
+        };
+      }
+    }
+
     return {
       tenant: {
         id: 'ten_builder_01',
@@ -69,6 +104,8 @@ export class PlatformController {
   }
 
   @Get('dashboard/summary')
+  @UseGuards(JwtRbacGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Role-specific dashboard summary metrics' })
   @ApiQuery({ name: 'persona', enum: DashboardPersona, required: false })
   @ApiOkResponse({ type: DashboardSummaryDto })

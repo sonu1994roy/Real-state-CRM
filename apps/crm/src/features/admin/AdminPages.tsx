@@ -8,6 +8,7 @@ import {
   CardHeader,
   CrmTextLink,
   DataTable,
+  FilterBar,
   FormField,
   Input,
   Modal,
@@ -83,6 +84,11 @@ export function UsersPage() {
   const [team, setTeam] = useState('South Luxury');
   const [dataScope, setDataScope] = useState<CrmUserRecord['dataScope']>('own');
   const [targetMajor, setTargetMajor] = useState(20000000);
+  const [initialPassword, setInitialPassword] = useState('PropCrm@2026');
+  const [search, setSearch] = useState('');
+  const [statusChip, setStatusChip] = useState('all');
+  const [blockTarget, setBlockTarget] = useState<CrmUserRecord | null>(null);
+  const [blockReason, setBlockReason] = useState('Policy / offboarding access suspension');
 
   const openInvite = () => {
     setEditingUser(null);
@@ -93,6 +99,7 @@ export function UsersPage() {
     setTeam('South Luxury');
     setDataScope('own');
     setTargetMajor(20000000);
+    setInitialPassword('PropCrm@2026');
     setModalOpen(true);
   };
 
@@ -114,34 +121,57 @@ export function UsersPage() {
       return;
     }
     const targetMinor = Math.max(0, Math.round(targetMajor * 100));
-    if (editingUser) {
-      await apiClient.updateUser(editingUser.id, {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        role,
-        team: team.trim(),
-        dataScope,
-        targetMinor,
+    try {
+      if (editingUser) {
+        await apiClient.updateUser(editingUser.id, {
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          role,
+          team: team.trim(),
+          dataScope,
+          targetMinor,
+        });
+        pushToast({ title: `Updated ${name.trim()} (${role} · ${dataScope} scope)`, tone: 'success' });
+      } else {
+        await apiClient.createUser({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          role,
+          team: team.trim(),
+          dataScope,
+          active: true,
+          targetMinor,
+          achievedMinor: 0,
+          password: initialPassword.trim() || undefined,
+        });
+        pushToast({ title: `Provisioned ${email.trim()} & dispatched welcome invite email`, tone: 'success' });
+      }
+      await queryClient.invalidateQueries({ queryKey: ['users'] });
+      await queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+      setModalOpen(false);
+    } catch (err) {
+      pushToast({
+        title: err instanceof Error ? err.message : 'Unable to save user',
+        tone: 'error',
       });
-      pushToast({ title: `Updated ${name.trim()} (${role} · ${dataScope} scope)`, tone: 'success' });
-    } else {
-      await apiClient.createUser({
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        role,
-        team: team.trim(),
-        dataScope,
-        active: true,
-        targetMinor,
-        achievedMinor: 0,
-      });
-      pushToast({ title: `Invitation dispatched to ${email.trim()}`, tone: 'success' });
     }
-    await queryClient.invalidateQueries({ queryKey: ['users'] });
-    setModalOpen(false);
   };
+
+  const allUsers = query.data ?? [];
+  const filteredUsers = allUsers.filter((u) => {
+    if (statusChip === 'active' && (!u.active || Boolean(u.blockedAt))) return false;
+    if (statusChip === 'blocked' && u.active && !u.blockedAt) return false;
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      u.name.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.role.toLowerCase().includes(q) ||
+      u.team.toLowerCase().includes(q)
+    );
+  });
 
   const roleChoices = Array.from(
     new Set([
@@ -166,9 +196,26 @@ export function UsersPage() {
         }
       />
 
+      <FilterBar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search employee name, email, role, or team..."
+        chips={[
+          { id: 'all', label: 'All Users', count: allUsers.length },
+          { id: 'active', label: 'Active', count: allUsers.filter((u) => u.active && !u.blockedAt).length },
+          { id: 'blocked', label: 'Blocked', count: allUsers.filter((u) => !u.active || Boolean(u.blockedAt)).length },
+        ]}
+        activeChipId={statusChip}
+        onChipSelect={setStatusChip}
+        onReset={() => {
+          setSearch('');
+          setStatusChip('all');
+        }}
+      />
+
       <DataTable<CrmUserRecord>
         caption="Users directory"
-        data={query.data ?? []}
+        data={filteredUsers}
         loading={query.isLoading}
         rowKey={(u) => u.id}
         rowHeightMode="twoLine"
@@ -178,24 +225,31 @@ export function UsersPage() {
           edit: openEdit,
           extra: [
             {
-              label: 'Reset Password',
-              onClick: (u) => {
+              label: 'Send Reset Password Email',
+              onClick: async (u) => {
+                const res = await apiClient.triggerUserPasswordReset(u.id);
+                await queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
                 pushToast({
-                  title: `Password reset link sent to ${u.email}`,
-                  description: 'All active refresh tokens invalidated.',
+                  title: res.message,
                   tone: 'info',
                 });
               },
             },
             {
-              label: 'Toggle Active Status',
-              onClick: async (u) => {
-                await apiClient.updateUser(u.id, { active: !u.active });
-                await queryClient.invalidateQueries({ queryKey: ['users'] });
-                pushToast({
-                  title: `${u.name} ${u.active ? 'deactivated' : 'activated'}`,
-                  tone: 'info',
-                });
+              label: 'Block / Unblock Account',
+              danger: true,
+              onClick: (u) => {
+                if (!u.active || u.blockedAt) {
+                  void (async () => {
+                    await apiClient.unblockUser(u.id);
+                    await queryClient.invalidateQueries({ queryKey: ['users'] });
+                    await queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+                    pushToast({ title: `Unblocked ${u.name} and emailed access notice`, tone: 'success' });
+                  })();
+                } else {
+                  setBlockTarget(u);
+                  setBlockReason('Access suspension / policy review');
+                }
               },
             },
           ],
@@ -227,9 +281,21 @@ export function UsersPage() {
           },
           {
             key: 'active',
-            header: 'Status',
-            width: 110,
-            render: (u) => <Badge tone={u.active ? 'success' : 'neutral'}>{u.active ? 'Active' : 'Deactivated'}</Badge>,
+            header: 'Access Status',
+            width: 140,
+            render: (u) =>
+              u.active && !u.blockedAt ? (
+                <Badge tone="success">Active</Badge>
+              ) : (
+                <div className="min-w-0">
+                  <Badge tone="danger">Blocked</Badge>
+                  {u.blockedReason ? (
+                    <p className="truncate text-[11px] leading-[14px] text-[var(--pc-text-muted)]">
+                      {u.blockedReason}
+                    </p>
+                  ) : null}
+                </div>
+              ),
           },
         ]}
       />
@@ -298,6 +364,64 @@ export function UsersPage() {
               </Select>
             </FormField>
           </div>
+          {!editingUser ? (
+            <FormField
+              label="Initial Password (min 8 chars)"
+              htmlFor="usr-init-pw"
+              hint="Dispatched securely in welcome email; user should update on first login."
+            >
+              <Input
+                id="usr-init-pw"
+                type="password"
+                value={initialPassword}
+                onChange={(e) => setInitialPassword(e.target.value)}
+              />
+            </FormField>
+          ) : null}
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(blockTarget)}
+        onClose={() => setBlockTarget(null)}
+        title={`Block Account — ${blockTarget?.name ?? ''}`}
+        description="Blocking immediately revokes active JWT refresh sessions, denies future sign-ins, and notifies the user by email."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setBlockTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger-solid"
+              size="lg"
+              onClick={async () => {
+                if (!blockTarget || blockReason.trim().length < 3) {
+                  pushToast({ title: 'Provide a clear audit reason (min 3 chars)', tone: 'error' });
+                  return;
+                }
+                await apiClient.blockUser(blockTarget.id, blockReason.trim());
+                await queryClient.invalidateQueries({ queryKey: ['users'] });
+                await queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+                pushToast({
+                  title: `Blocked ${blockTarget.name} & revoked sessions`,
+                  tone: 'warning',
+                });
+                setBlockTarget(null);
+              }}
+            >
+              Confirm Block &amp; Revoke Sessions
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <FormField label="Reason for Blocking" htmlFor="usr-block-reason" required>
+            <Input
+              id="usr-block-reason"
+              value={blockReason}
+              onChange={(e) => setBlockReason(e.target.value)}
+            />
+          </FormField>
         </div>
       </Modal>
     </div>
