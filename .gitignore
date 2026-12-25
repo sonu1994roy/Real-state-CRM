@@ -29,11 +29,15 @@ packages/ui/tailwind.preset.d.ts.map
 
 # Documentation & PRD files
 docs/
+!/docs/
+/docs/*
 *.docx
 *.doc
 *.pdf
 *.md
 prd_extracted.txt
+!/docs/uae-platform-implementation.md
+!/docs/Castle-and-Nest-UAE-Platform-PRD.docx
 
 # IDE, OS & logs
 .DS_Store

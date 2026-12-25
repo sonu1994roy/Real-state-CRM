@@ -12,6 +12,13 @@ import { RolesModule } from './roles/roles.module';
 import { SalesController } from './sales/sales.controller';
 import { SubmissionsController } from './submissions/submissions.controller';
 import { UsersModule } from './users/users.module';
+import { UaeBuyersService } from './uae/uae-buyers.service';
+import { UaeDiscoveryInterpreter } from './uae/uae-discovery';
+import { UaeInventoryService } from './uae/uae-inventory.service';
+import { UaeInvestorsService } from './uae/uae-investors.service';
+import { UaeMessagingService } from './uae/uae-messaging.service';
+import { UaeTenantService } from './uae/uae-tenant.service';
+import { UaePublicController, UaeWorkspaceController } from './uae/uae.controller';
 
 @Module({
   imports: [
@@ -32,7 +39,10 @@ import { UsersModule } from './users/users.module';
     CrmController,
     SalesController,
     RentalsController,
+    UaePublicController,
+    UaeWorkspaceController,
   ],
+  providers: [UaeTenantService, UaeDiscoveryInterpreter, UaeInventoryService, UaeBuyersService, UaeInvestorsService, UaeMessagingService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
@@ -50,6 +60,8 @@ export class AppModule implements NestModule {
         'public/enquiries',
         'public/submissions',
         'public/post-property',
+        'public/uae/discovery',
+        'public/uae/enquiries',
       );
   }
 }

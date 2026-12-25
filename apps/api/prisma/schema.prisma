@@ -31,6 +31,9 @@ model Tenant {
   paymentTransactions PaymentTransaction[]
   auditLogs           AuditLog[]
   roleDefinitions     RoleDefinition[]
+  uaeInventorySources UaeInventorySource[]
+  uaeBuyerRequests    UaeBuyerRequest[]
+  investorOpportunities InvestorOpportunity[]
 }
 
 model RoleDefinition {
@@ -192,6 +195,7 @@ model Lead {
   tasks      Task[]
   siteVisits SiteVisit[]
   callLogs   CallLog[]
+  uaeBuyerRequest UaeBuyerRequest?
 
   @@index([tenantId, stage])
   @@index([tenantId, phone])
@@ -246,8 +250,24 @@ model SiteVisit {
   updatedAt      DateTime @updatedAt
 
   lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  uaeNotices UaeViewingNotice[]
 
   @@index([tenantId, agentName, scheduledAt])
+}
+
+model UaeViewingNotice {
+  id          String    @id @default(cuid())
+  visitId     String
+  scheduledAt String
+  channel     String
+  status      String    @default("sending")
+  providerRef String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  visit SiteVisit @relation(fields: [visitId], references: [id], onDelete: Cascade)
+
+  @@unique([visitId, scheduledAt])
 }
 
 model CallLog {
@@ -357,11 +377,83 @@ model PropertyListing {
   deletedAt        DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
+  uaeSourceId      String?
+  externalId       String?
+  sourceUpdatedAt  DateTime?
+  titleAr          String?
+  localityAr       String?
+  descriptionAr    String?
+  permitNumber     String?
+  permitExpiresAt  DateTime?
+  madmounUrl       String?
+  madmounQrUrl     String?
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
+  uaeSource UaeInventorySource? @relation(fields: [tenantId, uaeSourceId], references: [tenantId, id])
+  investorOpportunities InvestorOpportunity[]
 
   @@unique([tenantId, slug])
+  @@unique([tenantId, id])
+  @@unique([uaeSourceId, externalId])
   @@index([tenantId, publishStatus, city])
+  @@index([tenantId, uaeSourceId, publishStatus, status])
+}
+
+model UaeInventorySource {
+  id          String    @id @default(cuid())
+  tenantId    String
+  code        String
+  name        String
+  kind        String    // developer | secondary | provider
+  termsRef    String
+  disabledAt  DateTime?
+  lastSyncAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  listings PropertyListing[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, code])
+}
+
+model UaeBuyerRequest {
+  id             String   @id @default(cuid())
+  tenantId       String
+  requestId      String
+  leadId         String   @unique
+  locale         String
+  requirements   Json
+  scoreReasons   String[]
+  noticeVersion  String
+  contactChannel String
+  consentAt      DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, requestId])
+  @@index([tenantId, consentAt])
+}
+
+model InvestorOpportunity {
+  id            String   @id @default(cuid())
+  tenantId      String
+  listingId     String?
+  investorName  String
+  evidenceUrl   String
+  mandate       String
+  budgetMinor   BigInt?
+  horizonMonths Int?
+  score         Int
+  stage         String   @default("research")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant  Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  listing PropertyListing? @relation(fields: [tenantId, listingId], references: [tenantId, id])
+
+  @@index([tenantId, stage, updatedAt])
 }
 
 model Project {

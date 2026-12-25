@@ -194,7 +194,7 @@ export class PublicController {
   @ApiOperation({ summary: 'Published public property listings only (never unapproved submissions)' })
   async getListings() {
     const rows = await this.prisma.propertyListing.findMany({
-      where: { publishStatus: 'published', deletedAt: null },
+      where: { publishStatus: 'published', deletedAt: null, uaeSourceId: null },
       orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
     });
     return rows.map(projectPublicListing);
@@ -217,6 +217,7 @@ export class PublicController {
     const where: Record<string, unknown> = {
       publishStatus: 'published',
       deletedAt: null,
+      uaeSourceId: null,
     };
     if (city && city !== 'All Cities') where.city = { equals: city, mode: 'insensitive' };
     if (transaction && transaction !== 'All') where.transaction = transaction;
@@ -266,6 +267,7 @@ export class PublicController {
       where: {
         publishStatus: 'published',
         deletedAt: null,
+        uaeSourceId: null,
         OR: [{ id: idOrSlug }, { slug: idOrSlug }],
       },
     });
@@ -279,7 +281,10 @@ export class PublicController {
     if (!dto.consentAccepted) {
       throw new BadRequestException('DPDP privacy consent must be accepted');
     }
-    const tenant = await this.prisma.tenant.findFirst({ orderBy: { createdAt: 'asc' } });
+    const tenant = await this.prisma.tenant.findFirst({
+      where: process.env.UAE_TENANT_SLUG ? { slug: { not: process.env.UAE_TENANT_SLUG } } : undefined,
+      orderBy: { createdAt: 'asc' },
+    });
     if (!tenant) throw new BadRequestException('Tenant missing');
 
     const cleanPhone = dto.phone.trim();
@@ -348,7 +353,10 @@ export class PublicController {
     if (!dto.consentAccepted) {
       throw new BadRequestException('DPDP & verification consent required');
     }
-    const tenant = await this.prisma.tenant.findFirst({ orderBy: { createdAt: 'asc' } });
+    const tenant = await this.prisma.tenant.findFirst({
+      where: process.env.UAE_TENANT_SLUG ? { slug: { not: process.env.UAE_TENANT_SLUG } } : undefined,
+      orderBy: { createdAt: 'asc' },
+    });
     if (!tenant) throw new BadRequestException('Tenant missing');
 
     if (dto.otpCode) {

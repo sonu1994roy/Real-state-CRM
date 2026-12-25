@@ -1,6 +1,7 @@
 import type { components, paths } from './generated';
 
 export type { components, paths };
+export type * from './uae';
 
 export type HealthResponse = components['schemas']['HealthResponseDto'];
 export type TenantSummary = components['schemas']['TenantSummaryDto'];
@@ -19,7 +20,8 @@ export type TenantModuleKey =
   | 'module.commercial'
   | 'module.partners'
   | 'module.website'
-  | 'module.postsales';
+  | 'module.postsales'
+  | 'module.uae';
 
 export type DashboardPersona =
   | 'agent'

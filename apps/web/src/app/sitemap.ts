@@ -2,6 +2,11 @@ import type { MetadataRoute } from 'next';
 import { getPublicPortalBundle } from '@/lib/publicApi';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (process.env.NEXT_PUBLIC_SITE_MARKET === 'uae') {
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    if (!baseUrl || process.env.NEXT_PUBLIC_UAE_DEMO === 'true') return [];
+    return ['/en-ae', '/ar-ae'].map((path) => ({ url: new URL(path, baseUrl).href }));
+  }
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://apexhorizon.in';
   const bundle = await getPublicPortalBundle();
 

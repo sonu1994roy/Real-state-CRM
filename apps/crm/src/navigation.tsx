@@ -54,6 +54,13 @@ export const CRM_NAV_GROUPS: NavGroupConfig[] = [
     items: [
       { id: 'home', label: 'Dashboard', path: '/', icon: <LayoutDashboard className="h-4 w-4" /> },
       {
+        id: 'uae-workspace',
+        label: 'Dubai Workspace',
+        path: '/crm/uae',
+        icon: <Building2 className="h-4 w-4" />,
+        requiredModulesAny: ['module.uae'],
+      },
+      {
         id: 'gallery',
         label: 'Component Gallery',
         path: '/gallery',

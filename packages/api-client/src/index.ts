@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uaeRoutes } from './uae';
 import type {
   DashboardPersona,
   DashboardSummary,
@@ -134,6 +135,7 @@ export interface ApiClientConfig {
 }
 
 export interface ApiClient {
+  uae?: ReturnType<typeof uaeRoutes>;
   getHealth(): Promise<HealthResponse>;
   getSessionContext(overrides?: {
     tenantKey?: DemoTenantKey;
@@ -591,6 +593,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       requestJson<boolean>(path, { method: 'DELETE' });
 
     return {
+      uae: uaeRoutes(get, post, patchReq),
       getHealth: () => get<HealthResponse>('/health'),
       getSessionContext: () => get<SessionContext>('/session/context'),
       getDashboardSummary: (persona = demoPersona) =>

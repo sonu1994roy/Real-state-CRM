@@ -22,6 +22,7 @@ import {
 } from './features/auth/CrmAuthPages';
 import { RoleDashboardPage } from './features/dashboard/RoleDashboardPage';
 import { ComponentGalleryPage } from './features/gallery/ComponentGalleryPage';
+import { UaeWorkspacePage } from './features/uae/UaeWorkspacePage';
 import { LeadsPage } from './features/crm/LeadsPage';
 import { LeadDetailPage } from './features/crm/LeadDetailPage';
 import { LeadFormPage } from './features/crm/LeadFormPage';
@@ -120,10 +121,13 @@ function CrmShellLayout() {
   });
 
   const filteredGroups = useMemo(() => {
-    const modules = resolveTenantModules(demoTenant, moduleOverrides);
+    const liveModules = sessionQuery.data?.tenant.modules;
+    const modules = !isMockMode && liveModules?.['module.uae']
+      ? liveModules
+      : resolveTenantModules(demoTenant, moduleOverrides);
     const permissions = authUser?.permissions ?? sessionQuery.data?.user.permissions ?? ['*:*'];
     return filterNavigationGroups(CRM_NAV_GROUPS, modules, permissions);
-  }, [authUser?.permissions, demoTenant, moduleOverrides, sessionQuery.data?.user.permissions]);
+  }, [authUser?.permissions, demoTenant, isMockMode, moduleOverrides, sessionQuery.data]);
 
   const commandItems = useMemo<CommandItem[]>(() => {
     return filteredGroups.flatMap((group) =>
@@ -248,6 +252,14 @@ function CrmShellLayout() {
           <Route path="/crm/visits" element={<VisitsPage />} />
           <Route path="/crm/calls" element={<CallsPage />} />
           <Route path="/crm/inbox" element={<InboxPage />} />
+          <Route path="/crm/uae" element={
+            <UaeWorkspacePage
+              enabled={!isMockMode && sessionQuery.data?.tenant.modules['module.uae'] === true}
+              loading={!isMockMode && sessionQuery.isPending}
+              permissions={sessionQuery.data?.user.permissions ?? []}
+              actorKey={sessionQuery.data?.user.id ?? ''}
+            />
+          } />
 
           {/* 2. Properties */}
           <Route path="/properties/submissions" element={<OwnerSubmissionsPage />} />
