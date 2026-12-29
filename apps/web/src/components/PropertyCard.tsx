@@ -7,7 +7,7 @@ import {
   StatusPill,
   TRUST_BADGE_META,
   formatArea,
-  formatINR,
+  formatMoney,
 } from '@propcrm/ui';
 import { ArrowUpRight, Heart, MapPin, Scale } from 'lucide-react';
 import { usePortalContext } from '@/lib/portalContext';
@@ -42,6 +42,16 @@ export function PropertyCard({ listing }: PropertyCardProps) {
 
         <div className="pointer-events-none absolute left-3 right-24 top-3 flex flex-wrap gap-1.5">
           <StatusPill meta={INVENTORY_STATUS_META[listing.status]} />
+          {listing.isOffPlan ? (
+            <span className="inline-flex h-[22px] items-center rounded-full border border-[var(--pc-border)] bg-[var(--pc-surface)]/95 px-2 text-[11px] font-semibold text-[var(--pc-primary)]">
+              Off-Plan
+            </span>
+          ) : null}
+          {listing.mediaAssets?.some((m) => m.kind === 'panorama_360' || m.kind === 'model_3d') ? (
+            <span className="inline-flex h-[22px] items-center rounded-full border border-[var(--pc-border)] bg-[var(--pc-surface)]/95 px-2 text-[11px] font-medium text-[var(--pc-text)]">
+              360° / 3D
+            </span>
+          ) : null}
           {listing.reraRegistered ? (
             <StatusPill meta={TRUST_BADGE_META.rera_registered} />
           ) : null}
@@ -90,7 +100,7 @@ export function PropertyCard({ listing }: PropertyCardProps) {
             )}
           </div>
 
-          <h3 className="mt-2 font-editorial text-2xl leading-snug text-[var(--pc-text)]">
+          <h3 className="mt-2 text-lg font-semibold leading-snug tracking-tight text-[var(--pc-text)]">
             <Link
               href={detailHref}
               className="rounded-[2px] transition-colors hover:text-[var(--pc-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)]"
@@ -108,14 +118,14 @@ export function PropertyCard({ listing }: PropertyCardProps) {
 
           <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-[var(--pc-border)] pt-3">
             <p className="tabular-nums text-xl font-semibold tracking-tight text-[var(--pc-text)]">
-              {formatINR(listing.priceMinor, {
+              {formatMoney(listing.priceMinor, listing.currency ?? 'AED', {
                 style: listing.isPerMonth ? 'full' : 'compact',
                 perMonth: listing.isPerMonth,
               })}
             </p>
             {listing.pricePerSqFtMinor ? (
               <span className="tabular-nums text-xs text-[var(--pc-text-muted)]">
-                {formatINR(listing.pricePerSqFtMinor, { style: 'full' })}/sq.ft.
+                {formatMoney(listing.pricePerSqFtMinor, listing.currency ?? 'AED', { style: 'full' })}/sq.ft.
               </span>
             ) : null}
           </div>

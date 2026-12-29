@@ -109,7 +109,7 @@ export function TrackSubmissionView({ initialCode = '' }: { initialCode?: string
               <p className="font-mono text-xs text-[var(--pc-primary)]">
                 {submission.trackingCode} • {submission.purpose.toUpperCase()} • {submission.propertyCategory.toUpperCase()}
               </p>
-              <h2 className="mt-1 font-editorial text-3xl text-[var(--pc-text)]">
+              <h2 className="mt-1 font-semibold tracking-tight text-3xl text-[var(--pc-text)]">
                 {submission.title}
               </h2>
               <p className="mt-1 text-xs text-[var(--pc-text-secondary)]">

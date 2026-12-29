@@ -12,7 +12,7 @@ export default function GlobalError({
   return (
     <main className="flex min-h-[70vh] flex-col items-center justify-center bg-[var(--pc-bg)] px-4 text-center">
       <p className="font-mono text-xs text-[var(--pc-danger)]">500 • Temporary Error</p>
-      <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)]">
+      <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)]">
         Unable to Render Page Content
       </h1>
       <p className="mt-2 max-w-md text-sm text-[var(--pc-text-secondary)]">

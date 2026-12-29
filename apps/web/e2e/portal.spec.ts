@@ -12,8 +12,12 @@ const ALL_PUBLIC_ROUTES = [
   '/',
   '/buy',
   '/rent',
+  '/off-plan',
   '/new-projects',
   '/commercial',
+  '/investments',
+  '/rfp',
+  '/rfp/castle-nest-ai-real-estate-platform-rfp-dubai-uae',
   '/land-plots',
   '/search',
   '/projects',
@@ -68,7 +72,11 @@ const ALL_PUBLIC_ROUTES = [
 const DEAD_BUTTON_AUDIT_ROUTES = [
   '/',
   '/buy',
+  '/off-plan',
+  '/investments',
+  '/rfp',
   '/projects/horizon-reserve-worli',
+  '/properties/marina-promenade-2br-waterfront-residence',
   '/properties/horizon-reserve-sky-villa-worli',
   '/blog',
   '/faqs',
@@ -106,7 +114,7 @@ test.describe('Step 1 Public Website Architectural Quality Gates', () => {
       await page.goto('/', { waitUntil: 'networkidle' });
 
       await expect(
-        page.getByRole('heading', { level: 1, name: /Measured Architecture/i }),
+        page.getByRole('heading', { level: 1, name: /Verified Dubai Properties/i }),
       ).toBeVisible();
 
       // Confirm ₹ renders cleanly and Plus Jakarta Sans font loaded
@@ -259,16 +267,24 @@ test.describe('Step 1 Public Website Architectural Quality Gates', () => {
     page,
     request,
   }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 1280, height: 800 });
 
     for (const route of ALL_PUBLIC_ROUTES) {
       const errors: string[] = [];
       const listener = (msg: { type: () => string; text: () => string }) => {
-        if (msg.type() === 'error') errors.push(msg.text());
+        if (msg.type() === 'error') {
+          const text = msg.text();
+          // Ignore aborted background RSC prefetches when rapidly navigating across 40+ static routes in WebKit/Firefox
+          if (text.includes('Failed to fetch RSC payload') || text.includes('status=2152398850')) {
+            return;
+          }
+          errors.push(text);
+        }
       };
       page.on('console', listener);
 
-      const resp = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const resp = await page.goto(route, { waitUntil: 'load' });
       expect(resp?.status(), `HTTP status failed for ${route}`).toBe(200);
       await expect(page.locator('h1').first(), `Missing <h1> on ${route}`).toBeVisible();
       expect(errors, `Console errors on ${route}`).toEqual([]);
@@ -287,6 +303,7 @@ test.describe('Step 1 Public Website Architectural Quality Gates', () => {
   test('dead-button scan confirms zero visible enabled buttons without handlers across key pages', async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 1280, height: 800 });
 
     for (const route of DEAD_BUTTON_AUDIT_ROUTES) {
@@ -341,16 +358,21 @@ test.describe('Step 1 Public Website Architectural Quality Gates', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const screenshotDir = process.env.PW_SCREENSHOT_DIR;
 
-    // 1. Home filters & language switcher
+    // 1. Home filters, AI NL Discovery & language switcher
     await page.goto('/', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Find Properties' }).click();
+    await expect(page.getByText(/Found .* verified active residences/i)).toBeVisible();
+
     await page.getByRole('button', { name: 'Rent', exact: true }).click();
-    await expect(page.getByText(/Showing 3 of 9 published listings/i)).toBeVisible();
+    await expect(page.getByText(/Showing 4 of 13 published listings/i)).toBeVisible();
     await page.getByRole('button', { name: /Clear all filters/i }).click();
-    await expect(page.getByText(/Showing 9 of 9 published listings/i)).toBeVisible();
+    await expect(page.getByText(/Showing 13 of 13 published listings/i)).toBeVisible();
     await page.getByRole('button', { name: /Map View/i }).click();
     await expect(page.getByText(/Architectural Micro-Market Pinboard/i)).toBeVisible();
 
-    // Hindi & Bengali language switcher check (plus font fallback)
+    // Arabic RTL, Hindi & Bengali language switcher check
+    await page.getByRole('button', { name: 'عربي', exact: true }).click();
+    await expect(page.locator('[dir="rtl"]')).toBeVisible();
     await page.getByRole('button', { name: 'हि', exact: true }).click();
     await expect(page.getByText(/व्हाट्सऐप डेस्क/i).first()).toBeVisible();
     await page.getByRole('button', { name: 'বাং', exact: true }).click();
@@ -457,7 +479,7 @@ test.describe('Step 1 Public Website Architectural Quality Gates', () => {
 
     // Filter via pinned bar updates live listings count
     await page.getByRole('button', { name: 'Rent', exact: true }).click();
-    await expect(page.getByText(/Showing 3 of 9 published listings/i)).toBeVisible();
+    await expect(page.getByText(/Showing 4 of 13 published listings/i)).toBeVisible();
 
     const screenshotDir = process.env.PW_SCREENSHOT_DIR;
     if (screenshotDir) {
@@ -475,5 +497,85 @@ test.describe('Step 1 Public Website Architectural Quality Gates', () => {
     expect(mobileOverflow).toBe(false);
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
     await expect(page.locator('#hero-location')).toBeVisible();
+  });
+
+  test('Unified multilingual routes (/en-ae, /ar-ae), 360/3D/FloorPlan tabs, and RFP portal render cleanly at 375–1440px', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    for (const vp of [
+      { name: 'mobile-375', width: 375, height: 812 },
+      { name: 'tablet-768', width: 768, height: 1024 },
+      { name: 'desktop-1280', width: 1280, height: 800 },
+      { name: 'desktop-1440', width: 1440, height: 900 },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+
+      await page.goto('/', { waitUntil: 'load' });
+      const homeOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2,
+      );
+      expect(homeOverflow, `Overflow on / @ ${vp.name}`).toBe(false);
+
+      await page.goto('/en-ae', { waitUntil: 'domcontentloaded' });
+      await expect(
+        page.getByRole('heading', { level: 1, name: /Verified Dubai Properties/i }),
+      ).toBeVisible();
+      const enOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2,
+      );
+      expect(enOverflow, `Overflow on /en-ae @ ${vp.name}`).toBe(false);
+
+      await page.goto('/ar-ae', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('[dir="rtl"]')).toBeVisible();
+      const arOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2,
+      );
+      expect(arOverflow, `Overflow on /ar-ae @ ${vp.name}`).toBe(false);
+    }
+
+    // Separate 360 Tour, 3D Model Viewer, and Floor Plans tabs on property detail
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/properties/marina-promenade-2br-waterfront-residence', {
+      waitUntil: 'networkidle',
+    });
+    await page.getByRole('tab', { name: /360° Virtual Tour/i }).click();
+    await expect(page.getByTestId('tour-360-viewer')).toBeVisible();
+
+    await page.getByRole('tab', { name: /3D Model Viewer/i }).click();
+    await expect(page.getByTestId('model-3d-viewer')).toBeVisible();
+
+    await page.getByRole('tab', { name: /Floor Plans/i }).click();
+    await expect(page.getByTestId('floorplan-viewer')).toBeVisible();
+
+    // Public RFP Portal + filters + live proposal tracking + Q&A
+    await page.goto('/rfp', { waitUntil: 'networkidle' });
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Request for Proposals/i }),
+    ).toBeVisible();
+    await page.getByLabel('Filter by RFP Type').selectOption('RFQ');
+    await expect(page.getByText(/JAFZA Cold-Chain/i)).toBeVisible();
+    await page.getByLabel('Filter by RFP Type').selectOption('');
+
+    await page.getByLabel('Vendor tracking code').fill('RFP-2026-4812');
+    await page.getByRole('button', { name: 'Check Status' }).click();
+    await expect(page.getByText(/Emirates PropTech Integrators/i)).toBeVisible();
+
+    await page.goto('/rfp/difc-business-bay-hq-office-leasing-rfp', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { name: /Clarification Q&A/i })).toBeVisible();
+
+    // Corporate Services & Submit Property Requirement intake
+    await page.goto('/corporate-services', { waitUntil: 'networkidle' });
+    await expect(
+      page.getByRole('heading', { level: 1, name: /Corporate Real Estate/i }),
+    ).toBeVisible();
+
+    await page.goto('/submit-requirement', { waitUntil: 'networkidle' });
+    await page.getByLabel('Full Name').fill('Zayed Al-Maktoum');
+    await page.getByLabel('Work Email').fill('zayed.req@example.ae');
+    await page.getByLabel('Phone Number').fill('+971504443322');
+    await page.getByLabel('Specifications').fill('Need 10,000 sq.ft fitted Grade-A office in DIFC Gate Village.');
+    await page.getByRole('button', { name: /Submit Property Requirement/i }).click();
+    await expect(page.getByText(/Reference Number: REQ-/i)).toBeVisible();
   });
 });

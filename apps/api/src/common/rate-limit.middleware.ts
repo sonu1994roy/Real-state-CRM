@@ -14,7 +14,7 @@ const STRICT_AUTH_PATHS = [
   '/auth/change-password',
 ];
 
-const PUBLIC_FORM_PATHS = ['/auth/register', '/public/enquiries', '/public/submissions', '/public/post-property'];
+const PUBLIC_FORM_PATHS = ['/auth/register', '/public/enquiries', '/public/submissions', '/public/post-property', '/public/uae/'];
 
 /**
  * Sliding-window rate limiter protecting authentication, password recovery, OTP, and public capture routes.
@@ -50,9 +50,9 @@ export class RateLimitMiddleware implements NestMiddleware {
       (Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0]?.trim()) ||
       req.ip ||
       'local';
-    const rawPath = (req.originalUrl ?? req.url ?? 'default').split('?')[0] ?? 'default';
+    const rawPath = (req.originalUrl ?? req.url ?? 'default').split('?')[0]?.toLowerCase().replace(/\/$/u, '') ?? 'default';
     const maxRequests = this.resolveLimit(rawPath);
-    const routeKey = `${clientIp}:${rawPath}`;
+    const routeKey = `${rawPath.includes('/public/uae/') ? req.ip ?? 'local' : clientIp}:${rawPath}`;
     const now = Date.now();
     this.pruneExpired(now);
 

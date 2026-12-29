@@ -5,8 +5,8 @@ import { getPublicPortalBundle } from '@/lib/publicApi';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Contact Our Regional Offices | Apex Horizon Residences',
-  description: 'Reach our private advisory lounges in Mumbai, Bengaluru, Delhi NCR, and Pune.',
+  title: 'Contact Our Offices | The Castle & Nest Properties',
+  description: 'Reach our property advisory offices in Dubai and regional hubs.',
 };
 
 export default async function ContactPage() {
@@ -16,7 +16,7 @@ export default async function ContactPage() {
     <PortalShell bundle={bundle} breadcrumbs={[{ label: 'Contact Us' }]}>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="mb-8 border-b border-[var(--pc-border)] pb-6">
-          <h1 className="font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+          <h1 className="font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
             Regional Advisory Lounges
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--pc-text-secondary)]">
@@ -33,7 +33,7 @@ export default async function ContactPage() {
               >
                 <div>
                   <p className="text-xs font-medium text-[var(--pc-primary)]">{office.city}</p>
-                  <h2 className="mt-1 font-editorial text-2xl text-[var(--pc-text)]">{office.name}</h2>
+                  <h2 className="mt-1 font-semibold tracking-tight text-2xl text-[var(--pc-text)]">{office.name}</h2>
                   <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-[var(--pc-text-secondary)]">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pc-primary)]" aria-hidden="true" />
                     <span>{office.address}</span>
@@ -58,7 +58,7 @@ export default async function ContactPage() {
           </div>
 
           <div className="lg:col-span-5">
-            <h2 className="mb-4 font-editorial text-2xl text-[var(--pc-text)]">
+            <h2 className="mb-4 font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
               Direct Concierge Desk
             </h2>
             <GenericPublicFormView

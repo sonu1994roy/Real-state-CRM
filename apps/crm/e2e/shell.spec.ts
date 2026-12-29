@@ -64,7 +64,7 @@ test.describe('PropCRM Full Modules, Gallery, Role Dashboards & Responsive Gates
 
       await page.goto('/gallery');
       await expect(
-        page.getByRole('heading', { name: /Quiet Architectural Luxury/i }),
+        page.getByRole('heading', { name: /Design System & Component Gallery/i }),
       ).toBeVisible();
 
       await page.getByRole('button', { name: /Toggle Dark Mode/i }).click();
@@ -79,9 +79,14 @@ test.describe('PropCRM Full Modules, Gallery, Role Dashboards & Responsive Gates
   test('verifies interactive CRM workflows, tenant module toggles, and all 8 navigation groups', async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text());
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (text.includes('status=2152398850')) return;
+        errors.push(text);
+      }
     });
     page.on('pageerror', (err) => errors.push(err.message));
 
@@ -214,9 +219,14 @@ test.describe('PropCRM Full Modules, Gallery, Role Dashboards & Responsive Gates
   test('verifies Customer 360, Owner Submission Verification, Rental Invoicing, Website CMS & zero dead buttons', async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text());
+      if (msg.type() === 'error') {
+        const text = msg.text();
+        if (text.includes('status=2152398850')) return;
+        errors.push(text);
+      }
     });
     page.on('pageerror', (err) => errors.push(err.message));
 
@@ -320,18 +330,78 @@ test.describe('PropCRM Full Modules, Gallery, Role Dashboards & Responsive Gates
       page.getByRole('heading', { level: 1, name: /Website CMS Overview/i }),
     ).toBeVisible();
 
-    // E. Dead-Button Scan across primary CRM operational routes
+    // D2. Unified Enterprise AI Platform, RFP & Central Inventory Feeds (No isolated Dubai workspace silo)
+    await page.goto('/ai/command-center');
+    await expect(page.getByRole('heading', { level: 1, name: /AI Command Center/i })).toBeVisible();
+    await page.getByRole('button', { name: 'Run AI Match' }).click();
+    await expect(page.getByText(/Found .* verified active residences/i)).toBeVisible();
+
+    await page.goto('/ai/conversations');
+    await expect(page.getByRole('heading', { level: 1, name: /AI Omnichannel Conversations/i })).toBeVisible();
+
+    await page.goto('/properties/connectors');
+    await expect(page.getByRole('heading', { level: 1, name: /Inventory Provider Feeds/i })).toBeVisible();
+
+    await page.goto('/admin/rfps');
+    await expect(page.getByRole('heading', { level: 1, name: /RFP Management/i })).toBeVisible();
+    await expect(page.getByText(/AI-Powered Real Estate Platform – Dubai, UAE/i)).toBeVisible();
+
+    // D3. Real Estate RFP & Proposals routes + S3 Storage card + Dark Mode select visibility
+    await page.goto('/rfps');
+    await expect(page.getByRole('heading', { level: 1, name: /RFP Management & Proposals/i })).toBeVisible();
+    await expect(page.getByText(/RFP-DXB-CORP-01/i)).toBeVisible();
+
+    await page.goto('/rfps/rfp_dxb_office_01');
+    await expect(page.getByRole('heading', { level: 1, name: /Grade-A Regional HQ Office/i })).toBeVisible();
+    await page.getByRole('tab', { name: /Vendor Q&A/i }).click();
+    await page.getByRole('tab', { name: /Documents & History/i }).click();
+
+    await page.goto('/rfps/new');
+    await expect(page.getByRole('heading', { level: 1, name: /Create Real Estate RFP/i })).toBeVisible();
+    await expect(page.getByText(/Total Weight: 100%/i)).toBeVisible();
+
+    await page.goto('/rfps/compare');
+    await expect(page.getByRole('heading', { level: 1, name: /Proposal Comparison & Evaluation/i })).toBeVisible();
+
+    await page.goto('/rfps/my-proposals');
+    await expect(page.getByRole('heading', { level: 1, name: /Broker & Partner Proposal Desk/i })).toBeVisible();
+
+    await page.goto('/rfps/requirements');
+    await expect(page.getByRole('heading', { level: 1, name: /Client Property Requirements Intake/i })).toBeVisible();
+
+    await page.goto('/rfps/templates');
+    await expect(page.getByRole('heading', { level: 1, name: /RFP Templates & Scoring Defaults/i })).toBeVisible();
+
+    await page.goto('/properties/listings/new');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    // E. Dead-Button Scan across primary CRM, RFP & AI operational routes
     for (const route of [
       '/crm/leads',
       '/crm/customers',
+      '/ai/command-center',
+      '/ai/agents',
+      '/ai/buyer-agent',
+      '/ai/investor-agent',
+      '/ai/settings',
       '/properties/submissions',
+      '/properties/connectors',
       '/sales/bookings',
       '/rentals/leases',
       '/rentals/invoices',
+      '/rfps',
+      '/rfps/new',
+      '/rfps/compare',
+      '/rfps/my-proposals',
+      '/rfps/requirements',
+      '/rfps/templates',
+      '/admin/rfps',
+      '/reports/executive',
+      '/reports/ai',
       '/website/dashboard',
     ]) {
-      await page.goto(route);
-      await page.waitForLoadState('networkidle');
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const deadButtons = await page.evaluate(() => {
         const buttons = Array.from(document.querySelectorAll('button'));
         const dead: string[] = [];

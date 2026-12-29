@@ -131,10 +131,10 @@ export function EditorialHeroSearch({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-6">
-            <h1 className="font-editorial text-4xl leading-[1.12] tracking-normal text-[var(--pc-text)] sm:text-5xl lg:text-[54px]">
+            <h1 className="text-3xl font-semibold leading-[1.15] tracking-tight text-[var(--pc-text)] sm:text-4xl lg:text-[42px]">
               {hero.headline}
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--pc-text-secondary)] sm:text-lg">
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--pc-text-secondary)] sm:text-base">
               {hero.subheadline}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">

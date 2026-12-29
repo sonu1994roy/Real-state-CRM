@@ -15,7 +15,7 @@ import {
   INVENTORY_STATUS_META,
   StatusPill,
   formatArea,
-  formatINR,
+  formatMoney,
 } from '@propcrm/ui';
 import { LayoutGrid, Map as MapIcon, SlidersHorizontal, X } from 'lucide-react';
 import { PropertyCard } from './PropertyCard';
@@ -319,10 +319,10 @@ export function CuratedListingsSection({
     <section id="listings" className="mx-auto max-w-7xl scroll-mt-32 px-4 py-14 sm:scroll-mt-36 sm:px-6 lg:px-8">
       <div className="flex flex-col justify-between gap-4 border-b border-[var(--pc-border)] pb-6 md:flex-row md:items-end">
         <div>
-          <h2 className="font-editorial text-3xl text-[var(--pc-text)] sm:text-4xl">
+          <h2 className="text-2xl font-semibold tracking-tight text-[var(--pc-text)] sm:text-3xl">
             {heading}
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--pc-text-secondary)]">
+          <p className="mt-1.5 max-w-2xl text-sm text-[var(--pc-text-secondary)]">
             {lead}
           </p>
         </div>
@@ -500,7 +500,7 @@ export function CuratedListingsSection({
                         : 'border-[var(--pc-border-strong)] bg-[var(--pc-surface)] text-[var(--pc-text)] hover:border-[var(--pc-primary)]'
                     }`}
                   >
-                    {formatINR(item.priceMinor, {
+                    {formatMoney(item.priceMinor, item.currency ?? 'AED', {
                       style: 'compact',
                       perMonth: item.isPerMonth,
                     })}
@@ -516,7 +516,7 @@ export function CuratedListingsSection({
                 <div className="flex flex-wrap gap-1.5">
                   <StatusPill meta={INVENTORY_STATUS_META[activePinListing.status]} />
                 </div>
-                <h3 className="mt-3 font-editorial text-2xl text-[var(--pc-text)]">
+                <h3 className="mt-3 font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                   {activePinListing.title}
                 </h3>
                 <p className="mt-1 text-xs text-[var(--pc-text-secondary)]">
@@ -524,7 +524,7 @@ export function CuratedListingsSection({
                   {formatArea(activePinListing.areaSqFt)}
                 </p>
                 <p className="mt-4 tabular-nums text-xl font-semibold text-[var(--pc-text)]">
-                  {formatINR(activePinListing.priceMinor, {
+                  {formatMoney(activePinListing.priceMinor, activePinListing.currency ?? 'AED', {
                     style: activePinListing.isPerMonth ? 'full' : 'compact',
                     perMonth: activePinListing.isPerMonth,
                   })}

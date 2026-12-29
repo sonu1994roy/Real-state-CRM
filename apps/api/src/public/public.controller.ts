@@ -151,7 +151,48 @@ function projectPublicListing(l: {
   advisorName: string;
   isFeatured: boolean;
   isTrending: boolean;
+  marketSource?: string | null;
+  uaeSourceId?: string | null;
+  mapX?: number | null;
+  mapY?: number | null;
+  tenant?: { currency?: string | null } | null;
+  mediaAssets?: Array<{
+    id: string;
+    propertyId: string;
+    kind: string;
+    title: string;
+    url: string;
+    thumbnailUrl: string | null;
+    sceneGroup: string | null;
+    floorLabel: string | null;
+    hotspotsJson: unknown;
+    roomSpecsJson: unknown;
+    displayOrder: number;
+    published: boolean;
+    createdAt: Date;
+  }>;
 }) {
+  const mediaAssets = (l.mediaAssets ?? []).map((m) => ({
+    id: m.id,
+    propertyId: m.propertyId,
+    kind: m.kind,
+    title: m.title,
+    url: m.url,
+    thumbnailUrl: m.thumbnailUrl ?? undefined,
+    sceneGroup: m.sceneGroup ?? undefined,
+    floorLabel: m.floorLabel ?? undefined,
+    hotspots: Array.isArray(m.hotspotsJson) ? m.hotspotsJson : [],
+    roomSpecs: Array.isArray(m.roomSpecsJson) ? m.roomSpecsJson : [],
+    displayOrder: m.displayOrder,
+    published: m.published,
+    createdAt: m.createdAt.toISOString(),
+  }));
+  const virtualTourUrl = mediaAssets.find((m) => m.kind === 'panorama_360')?.url ?? null;
+  const model3dUrl = mediaAssets.find((m) => m.kind === 'model_3d')?.url ?? null;
+  const floorPlanUrls = mediaAssets
+    .filter((m) => m.kind === 'floorplan_2d' || m.kind === 'floorplan_3d')
+    .map((m) => m.url);
+
   return {
     id: l.id,
     slug: l.slug,
@@ -170,15 +211,25 @@ function projectPublicListing(l: {
     bathrooms: l.bathrooms,
     areaSqFt: l.areaSqFt,
     priceMinor: Number(l.priceMinor),
+    currency: l.tenant?.currency ?? 'AED',
     isPerMonth: l.isPerMonth,
     furnishing: l.furnishing,
     possessionLabel: l.possessionLabel,
     amenities: l.amenities,
     heroImageUrl: l.images[0] ?? '/images/prop-facade-tower.png',
+    galleryImages: l.images,
     description: l.description,
     advisorName: l.advisorName,
     isFeatured: l.isFeatured,
     isTrending: l.isTrending,
+    isOffPlan: l.variant === 'off_plan' || /off.?plan/i.test(l.possessionLabel),
+    marketSource: l.marketSource ?? (l.uaeSourceId ? 'developer_feed' : 'direct'),
+    mapX: l.mapX ?? undefined,
+    mapY: l.mapY ?? undefined,
+    mediaAssets,
+    virtualTourUrl,
+    model3dUrl,
+    floorPlanUrls,
   };
 }
 
@@ -190,11 +241,41 @@ export class PublicController {
     private readonly auth: AuthService,
   ) {}
 
+  @Get('portal-config')
+  @ApiOperation({ summary: 'Public portal configuration & active default market/currency (DTO filtered)' })
+  async getPortalConfig() {
+    const primarySlug = process.env.UAE_TENANT_SLUG || 'castle-and-nest-dubai';
+    const primaryTenant =
+      (await this.prisma.tenant.findFirst({ where: { slug: primarySlug } })) ??
+      (await this.prisma.tenant.findFirst({ orderBy: { createdAt: 'asc' } }));
+    const publishedRfps = await this.prisma.rfp.count({
+      where: { status: { in: ['published', 'evaluation'] } },
+    });
+    return {
+      brandName: primaryTenant?.name ?? 'The Castle & Nest Properties LLC',
+      defaultMarket: 'AE',
+      currency: primaryTenant?.currency ?? 'AED',
+      supportedLocales: ['en', 'ar', 'hi', 'bn'],
+      publishedRfps,
+    };
+  }
+
   @Get('listings')
   @ApiOperation({ summary: 'Published public property listings only (never unapproved submissions)' })
-  async getListings() {
+  async getListings(@Query('market') market?: string) {
     const rows = await this.prisma.propertyListing.findMany({
-      where: { publishStatus: 'published', deletedAt: null },
+      where: {
+        publishStatus: 'published',
+        deletedAt: null,
+        ...(market === 'AE' ? { tenant: { currency: 'AED' } } : {}),
+      },
+      include: {
+        tenant: { select: { currency: true } },
+        mediaAssets: {
+          where: { published: true },
+          orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+        },
+      },
       orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
     });
     return rows.map(projectPublicListing);
@@ -244,6 +325,13 @@ export class PublicController {
       this.prisma.propertyListing.count({ where }),
       this.prisma.propertyListing.findMany({
         where,
+        include: {
+          tenant: { select: { currency: true } },
+          mediaAssets: {
+            where: { published: true },
+            orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+          },
+        },
         orderBy,
         skip: (p - 1) * size,
         take: size,
@@ -268,6 +356,13 @@ export class PublicController {
         deletedAt: null,
         OR: [{ id: idOrSlug }, { slug: idOrSlug }],
       },
+      include: {
+        tenant: { select: { currency: true } },
+        mediaAssets: {
+          where: { published: true },
+          orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+        },
+      },
     });
     if (!row) throw new NotFoundException('Published listing not found');
     return projectPublicListing(row);
@@ -279,7 +374,10 @@ export class PublicController {
     if (!dto.consentAccepted) {
       throw new BadRequestException('DPDP privacy consent must be accepted');
     }
-    const tenant = await this.prisma.tenant.findFirst({ orderBy: { createdAt: 'asc' } });
+    const tenant = await this.prisma.tenant.findFirst({
+      where: process.env.UAE_TENANT_SLUG ? { slug: { not: process.env.UAE_TENANT_SLUG } } : undefined,
+      orderBy: { createdAt: 'asc' },
+    });
     if (!tenant) throw new BadRequestException('Tenant missing');
 
     const cleanPhone = dto.phone.trim();
@@ -348,7 +446,10 @@ export class PublicController {
     if (!dto.consentAccepted) {
       throw new BadRequestException('DPDP & verification consent required');
     }
-    const tenant = await this.prisma.tenant.findFirst({ orderBy: { createdAt: 'asc' } });
+    const tenant = await this.prisma.tenant.findFirst({
+      where: process.env.UAE_TENANT_SLUG ? { slug: { not: process.env.UAE_TENANT_SLUG } } : undefined,
+      orderBy: { createdAt: 'asc' },
+    });
     if (!tenant) throw new BadRequestException('Tenant missing');
 
     if (dto.otpCode) {

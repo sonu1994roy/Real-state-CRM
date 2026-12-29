@@ -160,7 +160,6 @@ export function ContactsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Unified Contacts"
-        subtitle="Single master person/organization record with roles: buyer, seller, owner, tenant, landlord, broker, investor."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={openAdd}>
             Add Contact
@@ -453,7 +452,6 @@ export function TasksPage() {
     <div className="space-y-4">
       <PageHeader
         title="Tasks & Follow-Ups"
-        subtitle="Overdue SLA tasks, today's callbacks, snooze controls, and booking document reminders."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setModalOpen(true)}>
             Create Task
@@ -685,7 +683,6 @@ export function CalendarPage() {
     <div className="space-y-4">
       <PageHeader
         title="Unified Schedule & Calendar"
-        subtitle="Chronological agenda combining site visits, agent callbacks, and SLA reminders."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setModalOpen(true)}>
             Schedule Event
@@ -842,7 +839,6 @@ export function VisitsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Site Visits"
-        subtitle="Manage site visit slots, agent assignments, pickup pins, and completion feedback."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setModalOpen(true)}>
             Schedule Visit
@@ -1035,7 +1031,6 @@ export function CallsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Calls & Outcome Log"
-        subtitle="Click-to-call telephony log, call outcomes, durations, and instant follow-up task creation."
         actions={
           <Button size="lg" leftIcon={<PhoneCall className="h-4 w-4" />} onClick={() => setModalOpen(true)}>
             Log Call
@@ -1224,7 +1219,6 @@ export function InboxPage() {
     <div className="space-y-4">
       <PageHeader
         title="Shared WhatsApp & Comms Inbox"
-        subtitle="24-hour WhatsApp service window enforcement, opt-in guardrails, internal notes, and Meta templates."
         actions={
           <Button variant="outline" onClick={() => setTemplateModalOpen(true)}>
             Send Approved Template

@@ -1,8 +1,15 @@
 import type {
+  AiAgentConfigDto,
+  AiEvaluationApprovalDto,
+  AiKnowledgeSourceDto,
+  AiUsageLogDto,
   InventoryStatus,
   OwnerPropertySubmissionDto,
   OwnerSubmissionStatus,
   PipelineStageKey,
+  PropertyMediaAssetDto,
+  PropertyPriceHistoryDto,
+  PropertyRequirementDto,
   PublicBlogPostDto,
   PublicBrokerApplicationPayloadDto,
   PublicCustomerAccountDto,
@@ -16,7 +23,28 @@ import type {
   PublicPortalBundleDto,
   PublicPostPropertyPayloadDto,
   PublicProjectDto,
+  RfpContractDto,
+  RfpDto,
+  RfpInvitationDto,
+  RfpProposalDto,
+  RfpQuestionDto,
+  RfpTemplateDto,
 } from '@propcrm/types';
+import {
+  MOCK_AI_AGENTS,
+  MOCK_AI_APPROVALS,
+  MOCK_AI_KNOWLEDGE,
+  MOCK_AI_USAGE,
+  MOCK_PROPERTY_MEDIA,
+  MOCK_PROPERTY_PRICE_HISTORY,
+  MOCK_PROPERTY_REQUIREMENTS,
+  MOCK_RFPS,
+  MOCK_RFP_CONTRACTS,
+  MOCK_RFP_INVITATIONS,
+  MOCK_RFP_PROPOSALS,
+  MOCK_RFP_QUESTIONS,
+  MOCK_RFP_TEMPLATES,
+} from './data/enterpriseData';
 import {
   MOCK_ACTIVITIES,
   MOCK_CONTACTS,
@@ -166,6 +194,19 @@ export interface MockDbState {
   integrations: IntegrationRecord[];
   compliance: ComplianceItemRecord[];
   auditLogs: AuditLogRecord[];
+  rfps: RfpDto[];
+  rfpProposals: RfpProposalDto[];
+  rfpContracts: RfpContractDto[];
+  rfpTemplates: RfpTemplateDto[];
+  rfpQuestions: RfpQuestionDto[];
+  rfpInvitations: RfpInvitationDto[];
+  propertyRequirements: PropertyRequirementDto[];
+  aiAgents: AiAgentConfigDto[];
+  aiKnowledge: AiKnowledgeSourceDto[];
+  aiUsage: AiUsageLogDto[];
+  aiApprovals: AiEvaluationApprovalDto[];
+  propertyMedia: PropertyMediaAssetDto[];
+  propertyPriceHistory: PropertyPriceHistoryDto[];
   publicBundle: PublicPortalBundleDto;
   customerAccount: PublicCustomerAccountDto;
 }
@@ -243,6 +284,19 @@ export function createInitialMockDb(): MockDbState {
     integrations: MOCK_INTEGRATIONS,
     compliance: MOCK_COMPLIANCE,
     auditLogs: MOCK_AUDIT_LOGS,
+    rfps: MOCK_RFPS,
+    rfpProposals: MOCK_RFP_PROPOSALS,
+    rfpContracts: MOCK_RFP_CONTRACTS,
+    rfpTemplates: MOCK_RFP_TEMPLATES,
+    rfpQuestions: MOCK_RFP_QUESTIONS,
+    rfpInvitations: MOCK_RFP_INVITATIONS,
+    propertyRequirements: MOCK_PROPERTY_REQUIREMENTS,
+    aiAgents: MOCK_AI_AGENTS,
+    aiKnowledge: MOCK_AI_KNOWLEDGE,
+    aiUsage: MOCK_AI_USAGE,
+    aiApprovals: MOCK_AI_APPROVALS,
+    propertyMedia: MOCK_PROPERTY_MEDIA,
+    propertyPriceHistory: MOCK_PROPERTY_PRICE_HISTORY,
     publicBundle: MOCK_PUBLIC_PORTAL_BUNDLE,
     customerAccount: MOCK_CUSTOMER_ACCOUNT_DEFAULT,
   });
@@ -268,6 +322,79 @@ export function readMockDb(): MockDbState {
           }
           if (!Array.isArray(parsed.paymentTransactions)) {
             parsed.paymentTransactions = structuredClone(MOCK_PAYMENT_TRANSACTIONS);
+          }
+          if (!Array.isArray(parsed.rfps)) {
+            parsed.rfps = structuredClone(MOCK_RFPS);
+          } else {
+            parsed.rfps = parsed.rfps.map((r) => ({
+              ...r,
+              rfpType: r.rfpType ?? 'RFP',
+              category: r.category ?? 'platform_technology',
+              issuingOrg: r.issuingOrg ?? 'The Castle & Nest Properties LLC',
+              contactName: r.contactName ?? 'Procurement Desk',
+              contactEmail: r.contactEmail ?? 'rfp@castlenest.ae',
+              contactPhone: r.contactPhone ?? '+971 4 489 1100',
+              businessObjective: r.businessObjective ?? '',
+              scopeItems: Array.isArray(r.scopeItems) ? r.scopeItems : [],
+              eligibilityCriteria: Array.isArray(r.eligibilityCriteria) ? r.eligibilityCriteria : [],
+              evaluationCriteria: Array.isArray(r.evaluationCriteria) ? r.evaluationCriteria : [],
+              propertyRequirements: r.propertyRequirements ?? {},
+              commercialRequirements: r.commercialRequirements ?? {},
+              documents: Array.isArray(r.documents) ? r.documents : [],
+              statusHistory: Array.isArray(r.statusHistory) ? r.statusHistory : [],
+              isPublicVisible: r.isPublicVisible ?? true,
+              approvalRequired: r.approvalRequired ?? true,
+              validityDays: r.validityDays ?? 90,
+            }));
+          }
+          if (!Array.isArray(parsed.rfpProposals)) {
+            parsed.rfpProposals = structuredClone(MOCK_RFP_PROPOSALS);
+          } else {
+            parsed.rfpProposals = parsed.rfpProposals.map((p) => ({
+              ...p,
+              experienceYears: p.experienceYears ?? 5,
+              technicalProposalNotes: p.technicalProposalNotes ?? '',
+              commercialProposalNotes: p.commercialProposalNotes ?? '',
+              proposedOptions: Array.isArray(p.proposedOptions) ? p.proposedOptions : [],
+              capabilities: Array.isArray(p.capabilities) ? p.capabilities : [],
+              documentUrls: Array.isArray(p.documentUrls) ? p.documentUrls : [],
+              revisionNumber: p.revisionNumber ?? 1,
+              evaluations: Array.isArray(p.evaluations) ? p.evaluations : [],
+              revisions: Array.isArray(p.revisions) ? p.revisions : [],
+            }));
+          }
+          if (!Array.isArray(parsed.rfpContracts)) {
+            parsed.rfpContracts = structuredClone(MOCK_RFP_CONTRACTS);
+          }
+          if (!Array.isArray(parsed.rfpTemplates)) {
+            parsed.rfpTemplates = structuredClone(MOCK_RFP_TEMPLATES);
+          }
+          if (!Array.isArray(parsed.rfpQuestions)) {
+            parsed.rfpQuestions = structuredClone(MOCK_RFP_QUESTIONS);
+          }
+          if (!Array.isArray(parsed.rfpInvitations)) {
+            parsed.rfpInvitations = structuredClone(MOCK_RFP_INVITATIONS);
+          }
+          if (!Array.isArray(parsed.propertyRequirements)) {
+            parsed.propertyRequirements = structuredClone(MOCK_PROPERTY_REQUIREMENTS);
+          }
+          if (!Array.isArray(parsed.aiAgents)) {
+            parsed.aiAgents = structuredClone(MOCK_AI_AGENTS);
+          }
+          if (!Array.isArray(parsed.aiKnowledge)) {
+            parsed.aiKnowledge = structuredClone(MOCK_AI_KNOWLEDGE);
+          }
+          if (!Array.isArray(parsed.aiUsage)) {
+            parsed.aiUsage = structuredClone(MOCK_AI_USAGE);
+          }
+          if (!Array.isArray(parsed.aiApprovals)) {
+            parsed.aiApprovals = structuredClone(MOCK_AI_APPROVALS);
+          }
+          if (!Array.isArray(parsed.propertyMedia)) {
+            parsed.propertyMedia = structuredClone(MOCK_PROPERTY_MEDIA);
+          }
+          if (!Array.isArray(parsed.propertyPriceHistory)) {
+            parsed.propertyPriceHistory = structuredClone(MOCK_PROPERTY_PRICE_HISTORY);
           }
           if (!parsed.otpChallenges) {
             parsed.otpChallenges = {};

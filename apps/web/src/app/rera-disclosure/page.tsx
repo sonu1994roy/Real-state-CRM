@@ -14,7 +14,7 @@ export default async function ReraDisclosurePage() {
       slug="rera-disclosure"
       childrenAfter={
         <section className="mx-auto max-w-4xl rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6 sm:p-8">
-          <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+          <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
             Active Project RERA Registry
           </h2>
           <div className="mt-4 overflow-x-auto">

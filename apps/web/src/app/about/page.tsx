@@ -26,7 +26,7 @@ export default async function AboutPage() {
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="max-w-3xl border-b border-[var(--pc-border)] pb-8">
           <p className="text-xs font-medium text-[var(--pc-primary)]">Corporate Dossier</p>
-          <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+          <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
             {bundle.about.headline}
           </h1>
           <p className="mt-4 text-base font-medium leading-relaxed text-[var(--pc-text)]">
@@ -45,7 +45,7 @@ export default async function AboutPage() {
               key={st.label}
               className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6"
             >
-              <p className="tabular-nums font-editorial text-4xl text-[var(--pc-text)]">
+              <p className="tabular-nums font-semibold tracking-tight text-4xl text-[var(--pc-text)]">
                 {st.value}
               </p>
               <p className="mt-1 text-xs font-medium text-[var(--pc-text-secondary)]">{st.label}</p>
@@ -55,7 +55,7 @@ export default async function AboutPage() {
 
         <section className="mt-12 grid gap-6 md:grid-cols-2">
           <div className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-            <h2 className="font-editorial text-2xl text-[var(--pc-text)]">Leadership &amp; Advisors</h2>
+            <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">Leadership &amp; Advisors</h2>
             <div className="mt-4 space-y-3">
               {bundle.about.leadership.map((leader) => (
                 <div key={leader.name} className="rounded-[4px] border border-[var(--pc-border)] p-3 text-xs">
@@ -79,7 +79,7 @@ export default async function AboutPage() {
           </div>
 
           <div className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-            <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+            <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
               Institutional Recognitions
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm text-[var(--pc-text)]">

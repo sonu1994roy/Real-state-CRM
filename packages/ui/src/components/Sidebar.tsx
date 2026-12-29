@@ -73,16 +73,16 @@ export function Sidebar({
       )}
     >
       <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-[var(--pc-border)] px-4">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--pc-primary)] font-editorial text-lg font-normal text-[var(--pc-primary-fg)]">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[var(--pc-primary)] text-sm font-bold tracking-tight text-[var(--pc-primary-fg)]">
           P
         </div>
         {!collapsed ? (
           <div className="min-w-0">
-            <p className="truncate font-editorial text-lg font-normal leading-5 text-[var(--pc-text)]">
+            <p className="truncate text-[15px] font-semibold leading-5 tracking-tight text-[var(--pc-text)]">
               {brandTitle}
             </p>
             {brandSubtitle ? (
-              <p className="truncate text-[12px] leading-4 text-[var(--pc-text-muted)]">{brandSubtitle}</p>
+              <p className="truncate text-[11px] leading-4 text-[var(--pc-text-muted)]">{brandSubtitle}</p>
             ) : null}
           </div>
         ) : null}

@@ -108,7 +108,6 @@ export function OwnerSubmissionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Owner Submission Review"
-        subtitle="Owner-submitted properties remain isolated from public inventory until OTP, ownership, duplicate checks, and Admin approval pass."
         badges={
           <Badge tone="warning">
             {submissions.filter((s) => ['submitted', 'pending_review', 'verification_in_progress'].includes(s.status)).length}{' '}

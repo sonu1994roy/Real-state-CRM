@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const VIEWPORTS = [
+  { name: 'mobile-375', width: 375, height: 812 },
   { name: 'mobile-390', width: 390, height: 844 },
   { name: 'tablet-768', width: 768, height: 1024 },
   { name: 'desktop-1280', width: 1280, height: 800 },
@@ -10,6 +11,7 @@ const VIEWPORTS = [
 
 const AUDIT_ROUTES = [
   '/',
+  '/crm/uae',
   '/crm/leads',
   '/crm/contacts',
   '/crm/tasks',
@@ -24,17 +26,21 @@ const AUDIT_ROUTES = [
 test.describe('Enterprise CRM Density, Alignment & Viewport Audit', () => {
   for (const vp of VIEWPORTS) {
     test(`checks layout stability, overflow and axe compliance at ${vp.name}`, async ({ page }) => {
+      test.setTimeout(90_000);
       const errors: string[] = [];
       page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(msg.text());
+        if (msg.type() === 'error') {
+          const text = msg.text();
+          if (text.includes('status=2152398850')) return;
+          errors.push(text);
+        }
       });
       page.on('pageerror', (err) => errors.push(err.message));
 
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
       for (const route of AUDIT_ROUTES) {
-        await page.goto(route);
-        await page.waitForLoadState('networkidle');
+        await page.goto(route, { waitUntil: 'load' });
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
         const hasOverflow = await page.evaluate(
@@ -57,8 +63,8 @@ test.describe('Enterprise CRM Density, Alignment & Viewport Audit', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/crm/leads');
-    await page.waitForLoadState('networkidle');
+    await page.goto('/crm/leads', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('table.pc-crm-table tbody tr').first()).toBeVisible();
 
     // Switch to Table if needed (default is table)
     const metrics = await page.evaluate(() => {

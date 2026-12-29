@@ -40,7 +40,7 @@ export function CareersListView({ roles }: { roles: PublicCareerRoleDto[] }) {
                 <p className="text-xs font-medium text-[var(--pc-primary)]">
                   {role.department} • {role.city} • {role.type}
                 </p>
-                <h2 className="mt-1 font-editorial text-2xl text-[var(--pc-text)]">{role.title}</h2>
+                <h2 className="mt-1 font-semibold tracking-tight text-2xl text-[var(--pc-text)]">{role.title}</h2>
                 <p className="mt-1 text-sm text-[var(--pc-text-secondary)]">{role.summary}</p>
               </div>
               <Button

@@ -65,7 +65,7 @@ export default async function BlogPostPage({
             </Link>
             <ShareButton title={post.title} />
           </div>
-          <h1 className="mt-3 font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+          <h1 className="mt-3 font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
             {post.title}
           </h1>
           <p className="mt-3 text-xs text-[var(--pc-text-muted)]">
@@ -85,7 +85,7 @@ export default async function BlogPostPage({
         </div>
 
         <section className="mt-12 border-t border-[var(--pc-border)] pt-8">
-          <h2 className="font-editorial text-2xl text-[var(--pc-text)]">Continue Reading</h2>
+          <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">Continue Reading</h2>
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
             {related.map((item) => (
               <Link
@@ -94,7 +94,7 @@ export default async function BlogPostPage({
                 className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-4 hover:border-[var(--pc-primary)]"
               >
                 <p className="text-xs font-medium text-[var(--pc-primary)]">{item.category}</p>
-                <h3 className="mt-1 font-editorial text-xl text-[var(--pc-text)]">{item.title}</h3>
+                <h3 className="mt-1 font-semibold tracking-tight text-xl text-[var(--pc-text)]">{item.title}</h3>
                 <p className="mt-1.5 text-xs text-[var(--pc-text-secondary)]">{item.readTime}</p>
               </Link>
             ))}

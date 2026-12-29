@@ -3,13 +3,15 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import type {
+  PublicLocale,
   PublicPortalBundleDto,
   PublicPropertyVariant,
   PublicTransactionType,
 } from '@propcrm/types';
-import { formatINR } from '@propcrm/ui';
+import { formatMoney } from '@propcrm/ui';
 import { ArrowRight } from 'lucide-react';
 import { PortalShell } from './PortalShell';
+import { AiPropertyDiscoveryBar } from './AiPropertyDiscoveryBar';
 import {
   EditorialHeroSearch,
   type HeroSearchState,
@@ -19,6 +21,7 @@ import { EditorialContentSections } from './EditorialContentSections';
 
 export interface PublicHomeViewProps {
   bundle: PublicPortalBundleDto;
+  initialLocale?: PublicLocale;
 }
 
 const DEFAULT_SEARCH_STATE: HeroSearchState = {
@@ -28,7 +31,7 @@ const DEFAULT_SEARCH_STATE: HeroSearchState = {
   priceRangeLabel: 'Any Budget',
 };
 
-export function PublicHomeView({ bundle }: PublicHomeViewProps) {
+export function PublicHomeView({ bundle, initialLocale = 'en' }: PublicHomeViewProps) {
   const [searchState, setSearchState] = useState<HeroSearchState>(DEFAULT_SEARCH_STATE);
 
   const handleSubmitSearch = () => {
@@ -37,7 +40,7 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
   };
 
   return (
-    <PortalShell bundle={bundle}>
+    <PortalShell bundle={bundle} initialLocale={initialLocale}>
       <EditorialHeroSearch
         hero={bundle.hero}
         searchState={searchState}
@@ -45,6 +48,8 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
         onSubmitSearch={handleSubmitSearch}
         onResetSearch={() => setSearchState(DEFAULT_SEARCH_STATE)}
       />
+
+      <AiPropertyDiscoveryBar />
 
       <CuratedListingsSection
         heading={bundle.sections.listingsHeading}
@@ -73,9 +78,9 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                   <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--pc-border)] pb-5">
                     <div>
-                      <h2 className="font-editorial text-3xl text-[var(--pc-text)]">{section.title}</h2>
+                      <h2 className="text-2xl font-semibold tracking-tight text-[var(--pc-text)]">{section.title}</h2>
                       <p className="mt-1 text-sm text-[var(--pc-text-secondary)]">
-                        Admin-curated high-demand corridors with benchmark ₹/sq.ft. pricing.
+                        Key residential and commercial corridors with benchmark price per sq.ft.
                       </p>
                     </div>
                   </div>
@@ -87,9 +92,9 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
                         className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-4 transition-colors hover:border-[var(--pc-primary)]"
                       >
                         <div className="flex items-baseline justify-between gap-2">
-                          <h3 className="font-editorial text-2xl text-[var(--pc-text)]">{c.name}</h3>
+                          <h3 className="text-lg font-semibold tracking-tight text-[var(--pc-text)]">{c.name}</h3>
                           <span className="tabular-nums text-xs font-medium text-[var(--pc-primary)]">
-                            {formatINR(c.avgPricePerSqFtMinor)}/sq.ft.
+                            {formatMoney(c.avgPricePerSqFtMinor, c.slug === 'dubai' ? 'AED' : 'INR')}/sq.ft.
                           </span>
                         </div>
                         <p className="mt-1 text-xs text-[var(--pc-text-secondary)]">{c.tagline}</p>
@@ -105,20 +110,20 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
             return (
               <section key={section.id} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface)] py-12">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                  <h2 className="font-editorial text-3xl text-[var(--pc-text)]">{section.title}</h2>
+                  <h2 className="text-2xl font-semibold tracking-tight text-[var(--pc-text)]">{section.title}</h2>
                   <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {[
                       { label: 'Buy Residences', href: '/buy', desc: 'Builder allocations & verified resale homes' },
                       { label: 'Rent / Corporate Lease', href: '/rent', desc: 'Managed luxury suites & family residences' },
-                      { label: 'Commercial Grade-A', href: '/commercial', desc: 'BKC floor plates, retail & corporate suites' },
-                      { label: 'Land & NA Plots', href: '/land-plots', desc: 'RERA-approved residential & villa plots' },
+                      { label: 'Commercial Grade-A', href: '/commercial', desc: 'Grade-A offices, retail & corporate suites' },
+                      { label: 'Land & Plots', href: '/land-plots', desc: 'RERA-approved residential & villa plots' },
                     ].map((cat) => (
                       <Link
                         key={cat.href}
                         href={cat.href}
                         className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-bg)] p-5 transition-colors hover:border-[var(--pc-primary)]"
                       >
-                        <h3 className="font-editorial text-xl text-[var(--pc-text)]">{cat.label}</h3>
+                        <h3 className="text-base font-semibold tracking-tight text-[var(--pc-text)]">{cat.label}</h3>
                         <p className="mt-1.5 text-xs text-[var(--pc-text-secondary)]">{cat.desc}</p>
                       </Link>
                     ))}
@@ -133,10 +138,7 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
               <section key={section.id} className="border-t border-[var(--pc-border)] bg-[var(--pc-surface-muted)] py-12">
                 <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 px-4 sm:px-6 lg:flex-row lg:items-center lg:px-8">
                   <div className="max-w-2xl">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[var(--pc-primary)]">
-                      Owner &amp; Landlord Desk
-                    </p>
-                    <h2 className="mt-1 font-editorial text-3xl text-[var(--pc-text)]">{section.title}</h2>
+                    <h2 className="text-2xl font-semibold tracking-tight text-[var(--pc-text)]">{section.title}</h2>
                     <p className="mt-2 text-sm text-[var(--pc-text-secondary)]">
                       Submit residential, commercial, or plotted assets with OTP mobile verification and field inspection before going live to qualified buyers and corporate tenants.
                     </p>
@@ -166,10 +168,10 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                   <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--pc-border)] pb-6">
                     <div>
-                      <h2 className="font-editorial text-3xl text-[var(--pc-text)] sm:text-4xl">
+                      <h2 className="text-2xl font-semibold tracking-tight text-[var(--pc-text)] sm:text-3xl">
                         {bundle.sections.projectsHeading}
                       </h2>
-                      <p className="mt-2 max-w-2xl text-sm text-[var(--pc-text-secondary)]">
+                      <p className="mt-1.5 max-w-2xl text-sm text-[var(--pc-text-secondary)]">
                         {bundle.sections.projectsLead}
                       </p>
                     </div>
@@ -205,7 +207,7 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
                               </span>
                               <span className="font-mono text-[11px]">{proj.reraNumber}</span>
                             </div>
-                            <h3 className="mt-2 font-editorial text-2xl text-[var(--pc-text)]">
+                            <h3 className="mt-2 text-lg font-semibold tracking-tight text-[var(--pc-text)]">
                               <Link href={`/projects/${proj.slug}`} className="hover:text-[var(--pc-primary)]">
                                 {proj.name}
                               </Link>
@@ -216,7 +218,7 @@ export function PublicHomeView({ bundle }: PublicHomeViewProps) {
                           </div>
                           <div className="mt-4 flex items-center justify-between border-t border-[var(--pc-border)] pt-3 text-xs">
                             <span className="tabular-nums font-semibold text-[var(--pc-text)]">
-                              From {formatINR(proj.startingPriceMinor, { style: 'compact' })}
+                              From {formatMoney(proj.startingPriceMinor, proj.city === 'Dubai' ? 'AED' : 'INR', { style: 'compact' })}
                             </span>
                             <span className="tabular-nums text-[var(--pc-text-muted)]">
                               {proj.availableUnits}/{proj.totalUnits} available
@@ -291,10 +293,10 @@ export function ListingDirectoryView({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <h1 className="font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[var(--pc-text)] sm:text-3xl">
                 {title}
               </h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--pc-text-secondary)]">
+              <p className="mt-1.5 max-w-2xl text-sm text-[var(--pc-text-secondary)]">
                 {subtitle}
               </p>
             </div>

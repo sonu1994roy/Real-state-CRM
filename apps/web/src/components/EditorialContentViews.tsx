@@ -117,7 +117,7 @@ export function BlogIndexView({
                   <span>•</span>
                   <span>{post.publishedAt}</span>
                 </div>
-                <h2 className="mt-2 font-editorial text-2xl leading-snug text-[var(--pc-text)]">
+                <h2 className="mt-2 font-semibold tracking-tight text-2xl leading-snug text-[var(--pc-text)]">
                   <Link href={`/blog/${post.slug}`} className="hover:text-[var(--pc-primary)]">
                     {post.title}
                   </Link>
@@ -172,7 +172,7 @@ export function FaqsDirectoryView({ faqs }: { faqs: PublicFaqItemDto[] }) {
         if (items.length === 0) return null;
         return (
           <section key={topic} className="space-y-3">
-            <h2 className="font-editorial text-2xl text-[var(--pc-text)]">{topic}</h2>
+            <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">{topic}</h2>
             <div className="divide-y divide-[var(--pc-border)] border-y border-[var(--pc-border)] bg-[var(--pc-surface)] px-5">
               {items.map((faq) => {
                 const open = openId === faq.id;
@@ -214,7 +214,7 @@ export function LegalDocumentView({ page }: { page: PublicLegalPageDto }) {
         <p className="font-mono text-xs text-[var(--pc-text-muted)]">
           CMS Version {page.version} • Effective {page.effectiveDate}
         </p>
-        <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)]">{page.title}</h1>
+        <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)]">{page.title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--pc-text-secondary)]">
           {page.summary}
         </p>
@@ -223,7 +223,7 @@ export function LegalDocumentView({ page }: { page: PublicLegalPageDto }) {
       <div className="mt-8 space-y-6">
         {page.sections.map((sec) => (
           <section key={sec.heading}>
-            <h2 className="font-editorial text-2xl text-[var(--pc-text)]">{sec.heading}</h2>
+            <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">{sec.heading}</h2>
             <div className="mt-2 space-y-3 text-sm leading-relaxed text-[var(--pc-text-secondary)]">
               {sec.paragraphs.map((p, idx) => (
                 <p key={idx}>{p}</p>

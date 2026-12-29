@@ -31,12 +31,14 @@ const COMPARE_KEY = 'propcrm_web_compare_v1';
 
 export function PortalProvider({
   bundle,
+  initialLocale = 'en',
   children,
 }: {
   bundle: PublicPortalBundleDto;
+  initialLocale?: PublicLocale;
   children: ReactNode;
 }) {
-  const [locale, setLocaleState] = useState<PublicLocale>('en');
+  const [locale, setLocaleState] = useState<PublicLocale>(initialLocale);
   const [shortlistIds, setShortlistIds] = useState<string[]>(['PUB-01', 'PUB-02']);
   const [compareIds, setCompareIds] = useState<string[]>(['PUB-01', 'PUB-02']);
   const [loggedIn, setLoggedIn] = useState(false);
@@ -44,7 +46,12 @@ export function PortalProvider({
   useEffect(() => {
     try {
       const savedLocale = window.localStorage.getItem(LOCALE_KEY) as PublicLocale | null;
-      if (savedLocale === 'en' || savedLocale === 'hi' || savedLocale === 'bn') {
+      if (
+        savedLocale === 'en' ||
+        savedLocale === 'ar' ||
+        savedLocale === 'hi' ||
+        savedLocale === 'bn'
+      ) {
         setLocaleState(savedLocale);
       }
       const savedCompare = window.localStorage.getItem(COMPARE_KEY);

@@ -26,7 +26,7 @@ export default async function EnquiryThankYouPage({
           <div className="flex items-start gap-3 text-[var(--pc-success)]">
             <CheckCircle2 className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" />
             <div>
-              <h1 className="font-editorial text-3xl text-[var(--pc-text)]">
+              <h1 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">
                 Private Advisory Request Logged
               </h1>
               <p className="mt-2 text-sm text-[var(--pc-text-secondary)]">
@@ -53,7 +53,7 @@ export default async function EnquiryThankYouPage({
         </div>
 
         <section className="mt-12">
-          <h2 className="font-editorial text-3xl text-[var(--pc-text)]">Related Mandates</h2>
+          <h2 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">Related Mandates</h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((item) => (
               <PropertyCard key={item.id} listing={item} />

@@ -35,7 +35,6 @@ export function BrokersPage() {
     <div className="space-y-4">
       <PageHeader
         title="Channel Partners & Brokers"
-        subtitle="Partner KYC verification, RERA agent registration numbers, and commission slabs."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
             Add Broker
@@ -155,7 +154,6 @@ export function PartnerLeadsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Partner Leads & 90-Day Protection"
-        subtitle="Lead registration protection windows and automatic duplicate conflict resolution."
         actions={
           <Button size="lg" leftIcon={<ShieldCheck className="h-4 w-4" />} onClick={() => setOpen(true)}>
             Register Partner Lead
@@ -257,7 +255,6 @@ export function CommissionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Partner Commissions"
-        subtitle="Accrued commissions from closed bookings with 5% TDS calculation."
         actions={
           <Button
             size="lg"
@@ -333,7 +330,6 @@ export function PayoutsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Partner Payouts"
-        subtitle="Invoice verification, TDS deduction, and payout disbursement queue."
         actions={
           <Button
             size="lg"

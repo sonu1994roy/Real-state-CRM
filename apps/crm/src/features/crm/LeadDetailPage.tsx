@@ -17,7 +17,7 @@ import {
   StatusPill,
   Timeline,
   formatArea,
-  formatINR,
+  formatMoney,
   useToast,
 } from '@propcrm/ui';
 import { ArrowLeft, Calendar, Pencil, Send, UserCheck } from 'lucide-react';
@@ -39,8 +39,13 @@ export function LeadDetailPage() {
     queryKey: ['public-portal'],
     queryFn: () => apiClient.getPublicPortalContent(),
   });
+  const aiScoringQuery = useQuery({
+    queryKey: ['ai-scoring'],
+    queryFn: () => apiClient.getAiLeadScoring(),
+  });
 
   const lead = (leadsQuery.data ?? []).find((l) => l.id === id);
+  const aiInsight = (aiScoringQuery.data ?? []).find((s) => s.leadId === lead?.id);
   const leadActivities = (activitiesQuery.data ?? []).filter((a) => a.leadId === lead?.id);
 
   if (leadsQuery.isLoading) {
@@ -143,7 +148,7 @@ export function LeadDetailPage() {
               <div className="flex h-10 items-center justify-between px-4">
                 <span className="text-[var(--pc-text-muted)]">Target Budget</span>
                 <span className="tabular-nums font-semibold text-[var(--pc-text)]">
-                  {formatINR(lead.budgetMinor, { style: 'compact' })}
+                  {formatMoney(lead.budgetMinor, lead.currency ?? 'AED', { style: 'compact' })}
                 </span>
               </div>
               <div className="flex h-10 items-center justify-between px-4">
@@ -156,6 +161,27 @@ export function LeadDetailPage() {
               </div>
             </CardContent>
           </Card>
+
+          {aiInsight && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[15px] leading-5 font-semibold">AI Intent &amp; Scoring</h2>
+                </div>
+                <Badge tone={aiInsight.conversionProbabilityPct >= 70 ? 'success' : 'primary'}>
+                  {aiInsight.conversionProbabilityPct}% Conv.
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-2 text-[13px]">
+                <p>
+                  <strong>Intent:</strong> {aiInsight.intentClassification}
+                </p>
+                <p className="text-[var(--pc-text-secondary)]">
+                  <strong>Recommended Next Step:</strong> {aiInsight.recommendedAction}
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
@@ -176,7 +202,7 @@ export function LeadDetailPage() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <span className="tabular-nums text-[13px] leading-[18px] font-semibold">
-                      {formatINR(p.priceMinor, { style: 'compact' })}
+                      {formatMoney(p.priceMinor, p.currency ?? 'AED', { style: 'compact' })}
                     </span>
                     <StatusPill meta={INVENTORY_STATUS_META[p.status]} />
                   </div>

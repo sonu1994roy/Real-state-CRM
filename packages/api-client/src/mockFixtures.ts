@@ -22,6 +22,7 @@ export const DEMO_TENANTS: Record<DemoTenantKey, TenantSummary> = {
       'module.partners': true,
       'module.website': true,
       'module.postsales': true,
+      'module.uae': true,
     },
   },
   brokerage: {
@@ -37,12 +38,13 @@ export const DEMO_TENANTS: Record<DemoTenantKey, TenantSummary> = {
       'module.partners': true,
       'module.website': true,
       'module.postsales': false,
+      'module.uae': true,
     },
   },
   unified: {
     id: 'ten_unified_01',
-    name: 'PropCRM Unified Enterprise',
-    currency: 'INR',
+    name: 'The Castle & Nest Properties LLC',
+    currency: 'AED',
     businessModel: 'builder',
     modules: {
       'module.builder': true,
@@ -52,6 +54,7 @@ export const DEMO_TENANTS: Record<DemoTenantKey, TenantSummary> = {
       'module.partners': true,
       'module.website': true,
       'module.postsales': true,
+      'module.uae': true,
     },
   },
 };
@@ -74,6 +77,8 @@ export const DEMO_USERS: Record<DashboardPersona, UserSession> = {
       'listings:read',
       'projects:read',
       'inventory:read',
+      'rfp:view',
+      'proposal:view',
     ],
   },
   manager: {
@@ -100,6 +105,14 @@ export const DEMO_USERS: Record<DashboardPersona, UserSession> = {
       'partners:read',
       'campaigns:read',
       'reports:read',
+      'rfp:view',
+      'rfp:create',
+      'rfp:edit',
+      'rfp:invite',
+      'rfp:evaluate',
+      'proposal:view',
+      'proposal:review',
+      'proposal:score',
     ],
   },
   admin: {
@@ -160,6 +173,11 @@ export const DEMO_USERS: Record<DashboardPersona, UserSession> = {
       'payouts:read',
       'projects:read',
       'listings:read',
+      'rfp:view',
+      'proposal:view',
+      'proposal:submit',
+      'proposal:edit',
+      'proposal:withdraw',
     ],
   },
 };

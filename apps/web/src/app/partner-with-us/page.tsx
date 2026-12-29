@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { PortalShell } from '@/components/PortalShell';
 import { PartnerWithUsFormView } from '@/components/PublicFormsViews';
 import { getPublicPortalBundle } from '@/lib/publicApi';
@@ -16,7 +17,7 @@ export default async function PartnerWithUsPage() {
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="mb-8 border-b border-[var(--pc-border)] pb-6">
           <p className="text-xs font-medium text-[var(--pc-primary)]">RERA Channel Partner Network</p>
-          <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)]">
+          <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)]">
             Broker &amp; Channel Partner Accreditation
           </h1>
           <p className="mt-2 text-sm text-[var(--pc-text-secondary)]">
@@ -50,6 +51,21 @@ export default async function PartnerWithUsPage() {
                 </p>
               </div>
             ))}
+
+            <div className="rounded-[4px] border border-[var(--pc-primary)]/40 bg-[var(--pc-primary-soft)]/35 p-4">
+              <h2 className="text-sm font-semibold text-[var(--pc-text)]">
+                Technology &amp; AI Platform RFPs
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--pc-text-secondary)]">
+                Are you a PropTech firm, AI developer, or enterprise CRM integrator responding to a Castle &amp; Nest tender?
+              </p>
+              <Link
+                href="/rfp"
+                className="mt-2.5 inline-block text-xs font-semibold text-[var(--pc-primary)] hover:underline"
+              >
+                View Open RFPs &amp; Submit Proposal →
+              </Link>
+            </div>
           </div>
 
           <div className="lg:col-span-8">

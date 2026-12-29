@@ -10,15 +10,16 @@ import {
   type PublicEnquiryFormValues,
 } from '@propcrm/api-client';
 import type { PublicEnquiryReceiptDto, PublicListingDto } from '@propcrm/types';
-import { Button, formatINR } from '@propcrm/ui';
+import { Button, formatMoney } from '@propcrm/ui';
 import { submitPublicPropertyEnquiry } from '@/lib/publicApi';
-import { Calendar, CheckCircle2, FileDown, ShieldCheck } from 'lucide-react';
+import { Calendar, CheckCircle2, FileDown, MessageCircle, ShieldCheck } from 'lucide-react';
 
 export interface PropertyInquiryCardProps {
   listing?: PublicListingDto;
   projectSlug?: string;
   projectTitle?: string;
   startingPriceMinor?: number;
+  currency?: string;
   advisorName?: string;
   advisorRole?: string;
   advisorReraId?: string;
@@ -31,6 +32,7 @@ export function PropertyInquiryCard({
   projectSlug,
   projectTitle,
   startingPriceMinor,
+  currency,
   advisorName,
   advisorRole,
   advisorReraId,
@@ -41,8 +43,9 @@ export function PropertyInquiryCard({
   const [receipt, setReceipt] = useState<PublicEnquiryReceiptDto | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const displayTitle = listing?.title ?? projectTitle ?? 'Apex Horizon Portfolio';
+  const displayTitle = listing?.title ?? projectTitle ?? 'Castle & Nest Portfolio';
   const displayPrice = listing?.priceMinor ?? startingPriceMinor;
+  const displayCurrency = listing?.currency ?? currency ?? 'AED';
   const isPerMonth = listing?.isPerMonth ?? false;
   const isClosed = listing?.status === 'sold' || listing?.status === 'rented';
   const finalAdvisor = listing?.advisor.name ?? advisorName ?? 'Priya Nair';
@@ -104,7 +107,7 @@ export function PropertyInquiryCard({
                   : 'Starting Configuration Price'}
             </p>
             <p className="mt-1 tabular-nums text-3xl font-semibold tracking-tight text-[var(--pc-text)]">
-              {formatINR(displayPrice, {
+              {formatMoney(displayPrice, displayCurrency, {
                 style: isPerMonth ? 'full' : 'compact',
                 perMonth: isPerMonth,
               })}
@@ -120,14 +123,25 @@ export function PropertyInquiryCard({
             Agent RERA: {finalRera}
           </p>
         ) : null}
-        {listing?.advisor.slug ? (
-          <Link
-            href={`/agents/${listing.advisor.slug}`}
-            className="mt-1 inline-block text-xs font-medium text-[var(--pc-primary)] hover:underline"
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          {listing?.advisor.slug ? (
+            <Link
+              href={`/agents/${listing.advisor.slug}`}
+              className="inline-block text-xs font-medium text-[var(--pc-primary)] hover:underline"
+            >
+              View Advisor Profile
+            </Link>
+          ) : null}
+          <a
+            href={`https://wa.me/971504829100?text=${encodeURIComponent(`Hello ${finalAdvisor}, I would like details on ${displayTitle}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-[var(--pc-radius-input)] border border-[var(--pc-border-strong)] px-2.5 py-1 text-xs font-medium text-[var(--pc-text)] hover:border-[var(--pc-primary)] hover:text-[var(--pc-primary)]"
           >
-            View Advisor Profile
-          </Link>
-        ) : null}
+            <MessageCircle className="h-3.5 w-3.5 text-[var(--pc-primary)]" aria-hidden="true" />
+            WhatsApp Advisor
+          </a>
+        </div>
       </div>
 
       {receipt ? (
@@ -163,7 +177,7 @@ export function PropertyInquiryCard({
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="mt-5 space-y-4" noValidate>
-          <h2 className="font-editorial text-xl text-[var(--pc-text)]">
+          <h2 className="font-semibold tracking-tight text-xl text-[var(--pc-text)]">
             {headingOverride ??
               (isClosed ? 'Register Priority Waitlist' : 'Request Private Viewing')}
           </h2>

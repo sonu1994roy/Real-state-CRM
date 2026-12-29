@@ -22,7 +22,7 @@ export default async function NriPage() {
               <p className="text-xs font-medium text-[var(--pc-primary)]">
                 Global Indian Private Client Desk
               </p>
-              <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+              <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
                 Seamless Indian Real Estate Ownership from Abroad
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-[var(--pc-text-secondary)]">
@@ -62,7 +62,7 @@ export default async function NriPage() {
             </div>
 
             <section>
-              <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+              <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                 NRI-Preferred Blue-Chip Residences
               </h2>
               <div className="mt-4 grid gap-6 sm:grid-cols-3">
@@ -75,7 +75,7 @@ export default async function NriPage() {
 
           <div className="lg:col-span-5">
             <div className="sticky top-24 space-y-4">
-              <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+              <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                 Book an Overseas Virtual Consultation
               </h2>
               <GenericPublicFormView

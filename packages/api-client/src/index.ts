@@ -1,10 +1,25 @@
 import { z } from 'zod';
+import { createMockUaeRoutes, uaeRoutes } from './uae';
 import type {
+  AiAgentConfigDto,
+  AiAgentKey,
+  AiCommandCenterSummaryDto,
+  AiEvaluationApprovalDto,
+  AiKnowledgeSourceDto,
+  AiLeadScoreInsightDto,
+  AiProviderKey,
+  AiUsageLogDto,
   DashboardPersona,
   DashboardSummary,
   HealthResponse,
   InventoryStatus,
   OwnerPropertySubmissionDto,
+  PresignMediaUploadInput,
+  PresignMediaUploadResult,
+  PropertyMediaAssetDto,
+  PropertyMediaKind,
+  PropertyPriceHistoryDto,
+  PropertyRequirementDto,
   PublicAgentDto,
   PublicBlogPostDto,
   PublicBrokerApplicationPayloadDto,
@@ -20,7 +35,26 @@ import type {
   PublicPostPropertyPayloadDto,
   PublicProjectDto,
   PublicSiteHealth,
+  RfpCategory,
+  RfpCommercialRequirementsDto,
+  RfpContractDto,
+  RfpCriterionDto,
+  RfpDetailDto,
+  RfpDocumentDto,
+  RfpDto,
+  RfpInvitationDto,
+  RfpPropertyRequirementsDto,
+  RfpProposalDto,
+  RfpProposalOptionDto,
+  RfpProposalStatus,
+  RfpQuestionDto,
+  RfpStatus,
+  RfpTemplateDto,
+  RfpType,
   SessionContext,
+  StorageSettingsDto,
+  StorageTestResult,
+  UpdateStorageSettingsInput,
 } from '@propcrm/types';
 import {
   buildMockSessionContext,
@@ -29,6 +63,42 @@ import {
   DEMO_USERS,
   type DemoTenantKey,
 } from './mockFixtures';
+import {
+  answerRfpQuestionInDb,
+  askPublicRfpQuestionInDb,
+  bulkImportPropertiesInDb,
+  convertRequirementToRfpInDb,
+  createAdminRfpInDb,
+  createAiKnowledgeInDb,
+  createRfpContractInDb,
+  deletePropertyMediaInDb,
+  discoverPublicPropertiesInDb,
+  evaluateRfpProposalInDb,
+  getAiCommandCenterInDb,
+  getAiLeadScoringInDb,
+  getPropertyMediaInDb,
+  getPropertyPriceHistoryInDb,
+  getPublicRfpBySlugInDb,
+  getRfpDetailInDb,
+  inviteRfpVendorsInDb,
+  listPropertyRequirementsInDb,
+  listProposalsInDb,
+  listPublicRfpsInDb,
+  listRfpTemplatesInDb,
+  recordPropertyPriceChangeInDb,
+  reviewAiApprovalInDb,
+  setRfpPublishedInDb,
+  submitOrRevisePartnerProposalInDb,
+  submitPropertyRequirementInDb,
+  submitPublicRfpProposalInDb,
+  trackPublicRfpProposalInDb,
+  transitionRfpStatusInDb,
+  updateAdminRfpInDb,
+  updateAiAgentInDb,
+  updateProposalStatusInDb,
+  upsertPropertyMediaInDb,
+  upsertRfpTemplateInDb,
+} from './enterpriseMockHelpers';
 import {
   appendAudit,
   getLocationSuggestionsInDb,
@@ -98,6 +168,7 @@ export * from './data/crmData';
 export * from './data/propertiesSalesData';
 export * from './data/partnersMarketingCmsData';
 export * from './data/publicPortalData';
+export * from './data/enterpriseData';
 export type { MockCallLogRecord };
 
 export class ApiClientError extends Error {
@@ -134,6 +205,7 @@ export interface ApiClientConfig {
 }
 
 export interface ApiClient {
+  uae?: ReturnType<typeof uaeRoutes>;
   getHealth(): Promise<HealthResponse>;
   getSessionContext(overrides?: {
     tenantKey?: DemoTenantKey;
@@ -466,6 +538,257 @@ export interface ApiClient {
     listingId: string,
     flags: { isFeatured?: boolean; isTrending?: boolean },
   ): Promise<PublicListingDto | null>;
+
+  // Enterprise RFP, AI Platform, Property Media & Market Config
+  getPublicRfps(filters?: {
+    rfpType?: RfpType | '';
+    category?: RfpCategory | '';
+    transactionType?: string;
+    location?: string;
+    q?: string;
+  }): Promise<RfpDto[]>;
+  getPublicRfpBySlug(slug: string): Promise<RfpDto | null>;
+  askPublicRfpQuestion(
+    slug: string,
+    input: { askedByName: string; askedByEmail: string; askedByCompany?: string; question: string },
+  ): Promise<RfpQuestionDto>;
+  submitPublicRfpProposal(
+    slug: string,
+    input: {
+      companyName: string;
+      contactName: string;
+      email: string;
+      phone: string;
+      websiteUrl?: string;
+      licenseNumber?: string;
+      experienceYears?: number;
+      companyProfile: string;
+      executiveSummary: string;
+      technicalProposalNotes?: string;
+      commercialProposalNotes?: string;
+      implementationBudgetMinor: number;
+      recurringCostMinor: number;
+      deliveryTimelineWeeks: number;
+      capabilities: string[];
+      documentUrls: string[];
+      proposedOptions?: RfpProposalOptionDto[];
+      asDraft?: boolean;
+    },
+  ): Promise<RfpProposalDto>;
+  trackPublicRfpProposal(code: string): Promise<RfpProposalDto | null>;
+  submitPropertyRequirement(input: {
+    customerName: string;
+    companyName?: string;
+    email: string;
+    phone: string;
+    customerType: PropertyRequirementDto['customerType'];
+    requirementType: string;
+    propertyType: string;
+    transactionType: string;
+    preferredLocation: string;
+    areaSqFt?: number;
+    budgetMinor?: number;
+    currency?: string;
+    details: string;
+    attachments?: string[];
+    consentAccepted: boolean;
+  }): Promise<PropertyRequirementDto>;
+  getAdminRfps(): Promise<RfpDto[]>;
+  getRfpDetail(id: string): Promise<RfpDetailDto | null>;
+  createAdminRfp(input: {
+    title: string;
+    rfpType?: RfpType;
+    category?: RfpCategory;
+    issuingOrg?: string;
+    contactName?: string;
+    contactEmail?: string;
+    contactPhone?: string;
+    summary: string;
+    businessObjective?: string;
+    descriptionHtml: string;
+    scopeItems: string[];
+    eligibilityCriteria: string[];
+    evaluationCriteria: RfpCriterionDto[];
+    propertyRequirements?: RfpPropertyRequirementsDto;
+    commercialRequirements?: RfpCommercialRequirementsDto;
+    documents?: RfpDocumentDto[];
+    isPublicVisible?: boolean;
+    approvalRequired?: boolean;
+    templateId?: string | null;
+    currency?: string;
+    budgetCapMinor?: number;
+    questionDeadline?: string | null;
+    submissionDeadline: string;
+    evaluationStartDate?: string | null;
+    expectedDecisionDate?: string | null;
+    validityDays?: number;
+    approvalNote?: string;
+  }): Promise<RfpDto>;
+  updateAdminRfp(id: string, patch: Partial<RfpDto>): Promise<RfpDto | null>;
+  transitionRfpStatus(id: string, targetStatus: RfpStatus, note?: string): Promise<RfpDto | null>;
+  setRfpPublished(id: string, publish: boolean): Promise<RfpDto | null>;
+  inviteRfpVendors(
+    rfpId: string,
+    invitations: { companyName: string; email: string; partnerId?: string }[],
+  ): Promise<RfpInvitationDto[]>;
+  answerRfpQuestion(
+    questionId: string,
+    input: { answer: string; isPublicToAll?: boolean },
+  ): Promise<RfpQuestionDto | null>;
+  getRfpProposals(rfpId?: string, mine?: boolean): Promise<RfpProposalDto[]>;
+  submitPartnerProposal(
+    rfpId: string,
+    input: {
+      companyName: string;
+      contactName: string;
+      email: string;
+      phone: string;
+      websiteUrl?: string;
+      licenseNumber?: string;
+      experienceYears?: number;
+      companyProfile: string;
+      executiveSummary: string;
+      technicalProposalNotes?: string;
+      commercialProposalNotes?: string;
+      implementationBudgetMinor: number;
+      recurringCostMinor: number;
+      deliveryTimelineWeeks: number;
+      capabilities: string[];
+      documentUrls: string[];
+      proposedOptions?: RfpProposalOptionDto[];
+      asDraft?: boolean;
+    },
+  ): Promise<RfpProposalDto>;
+  revisePartnerProposal(
+    rfpId: string,
+    proposalId: string,
+    input: {
+      companyName: string;
+      contactName: string;
+      email: string;
+      phone: string;
+      websiteUrl?: string;
+      licenseNumber?: string;
+      experienceYears?: number;
+      companyProfile: string;
+      executiveSummary: string;
+      technicalProposalNotes?: string;
+      commercialProposalNotes?: string;
+      implementationBudgetMinor: number;
+      recurringCostMinor: number;
+      deliveryTimelineWeeks: number;
+      capabilities: string[];
+      documentUrls: string[];
+      proposedOptions?: RfpProposalOptionDto[];
+      asDraft?: boolean;
+    },
+  ): Promise<RfpProposalDto>;
+  updateRfpProposalStatus(
+    proposalId: string,
+    status: RfpProposalStatus,
+    reviewerNotes?: string,
+  ): Promise<RfpProposalDto | null>;
+  evaluateRfpProposal(
+    rfpId: string,
+    proposalId: string,
+    input: {
+      criteriaScores: Record<string, number>;
+      comments: string;
+      recommendation: 'shortlist' | 'hold' | 'reject';
+      nextStatus?: RfpProposalDto['status'];
+    },
+  ): Promise<RfpProposalDto | null>;
+  getRfpContracts(): Promise<RfpContractDto[]>;
+  createRfpContract(
+    rfpId: string,
+    input: {
+      proposalId: string;
+      contractValueMinor: number;
+      recurringAnnualMinor: number;
+      startDate: string;
+      endDate: string;
+      milestones?: { title: string; dueDate: string; status: 'pending' | 'done' }[];
+    },
+  ): Promise<RfpContractDto | null>;
+  getRfpTemplates(): Promise<RfpTemplateDto[]>;
+  upsertRfpTemplate(input: {
+    id?: string;
+    name: string;
+    category: RfpCategory;
+    rfpType: RfpType;
+    defaultSchema?: RfpTemplateDto['defaultSchema'];
+    defaultCriteria: RfpCriterionDto[];
+    requiredDocuments: string[];
+    approvalRequired?: boolean;
+    defaultValidityDays?: number;
+    active?: boolean;
+  }): Promise<RfpTemplateDto>;
+  getPropertyRequirements(): Promise<PropertyRequirementDto[]>;
+  convertRequirementToRfp(requirementId: string): Promise<RfpDto>;
+
+  getAiCommandCenter(): Promise<AiCommandCenterSummaryDto>;
+  getAiAgents(): Promise<AiAgentConfigDto[]>;
+  updateAiAgent(
+    agentKey: string,
+    input: Partial<AiAgentConfigDto> & { apiKey?: string; clearApiKey?: boolean; provider?: AiProviderKey },
+  ): Promise<AiAgentConfigDto | null>;
+  getAiKnowledge(): Promise<AiKnowledgeSourceDto[]>;
+  createAiKnowledge(input: {
+    agentKey: AiAgentKey;
+    title: string;
+    sourceType: AiKnowledgeSourceDto['sourceType'];
+    contentExcerpt: string;
+    sourceUrl?: string;
+  }): Promise<AiKnowledgeSourceDto>;
+  getAiUsage(): Promise<AiUsageLogDto[]>;
+  getAiApprovals(): Promise<AiEvaluationApprovalDto[]>;
+  reviewAiApproval(
+    id: string,
+    decision: 'approved' | 'rejected',
+    reviewedNote?: string,
+  ): Promise<AiEvaluationApprovalDto | null>;
+  getAiLeadScoring(): Promise<AiLeadScoreInsightDto[]>;
+  aiDiscoverPublic(input: {
+    query: string;
+    city?: string;
+    transaction?: string;
+    maxPriceMajor?: number;
+    bedrooms?: number;
+  }): Promise<ReturnType<typeof discoverPublicPropertiesInDb>>;
+
+  getPropertyMedia(propertyId: string): Promise<PropertyMediaAssetDto[]>;
+  upsertPropertyMedia(
+    propertyId: string,
+    input: Omit<PropertyMediaAssetDto, 'id' | 'propertyId' | 'createdAt'>,
+  ): Promise<PropertyMediaAssetDto>;
+  deletePropertyMedia(mediaId: string): Promise<boolean>;
+  getStorageSettings(): Promise<StorageSettingsDto>;
+  updateStorageSettings(input: UpdateStorageSettingsInput): Promise<StorageSettingsDto>;
+  testStorageSettings(): Promise<StorageTestResult>;
+  presignPropertyMediaUpload(input: PresignMediaUploadInput): Promise<PresignMediaUploadResult>;
+  uploadMediaAssetFile(
+    file: File,
+    kind: PropertyMediaKind,
+    propertyId?: string,
+  ): Promise<{ url: string; objectKey: string; provider: string }>;
+  getPropertyPriceHistory(propertyId: string): Promise<PropertyPriceHistoryDto[]>;
+  recordPropertyPriceChange(
+    propertyId: string,
+    input: { newPriceMinor: number; newStatus?: string; reason?: string },
+  ): Promise<PropertyPriceHistoryDto | null>;
+  bulkImportProperties(
+    rows: Array<{
+      title: string;
+      city: string;
+      locality: string;
+      transaction?: 'Sale' | 'Rent' | 'Lease';
+      variant?: PropertyListingRecord['type'];
+      areaSqFt: number;
+      priceMajor: number;
+      currency?: string;
+      reraNumber?: string;
+    }>,
+  ): Promise<{ imported: number; items: PropertyListingRecord[] }>;
 }
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -591,6 +914,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       requestJson<boolean>(path, { method: 'DELETE' });
 
     return {
+      uae: uaeRoutes(get, post, patchReq),
       getHealth: () => get<HealthResponse>('/health'),
       getSessionContext: () => get<SessionContext>('/session/context'),
       getDashboardSummary: (persona = demoPersona) =>
@@ -793,10 +1117,122 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       createRefundRequest: (input) => post('/sales/refunds', input),
       saveHomepageSections: (sections) => post('/website/homepage-sections', sections),
       setPublicListingPromotion: (id, flags) => patchReq(`/website/listings/${id}/promotion`, flags),
+      getPublicRfps: (filters) => {
+        const params = new URLSearchParams();
+        if (filters?.rfpType) params.set('rfpType', filters.rfpType);
+        if (filters?.category) params.set('category', filters.category);
+        if (filters?.transactionType) params.set('transactionType', filters.transactionType);
+        if (filters?.location) params.set('location', filters.location);
+        if (filters?.q) params.set('q', filters.q);
+        const qs = params.toString();
+        return get(qs ? `/public/rfps?${qs}` : '/public/rfps');
+      },
+      getPublicRfpBySlug: (slug) => get(`/public/rfps/${encodeURIComponent(slug)}`),
+      askPublicRfpQuestion: (slug, input) =>
+        post(`/public/rfps/${encodeURIComponent(slug)}/questions`, input),
+      submitPublicRfpProposal: (slug, input) =>
+        post(`/public/rfps/${encodeURIComponent(slug)}/proposals`, input),
+      trackPublicRfpProposal: (code) =>
+        get(`/public/rfps/proposals/track?code=${encodeURIComponent(code)}`),
+      submitPropertyRequirement: (input) => post('/public/requirements', input),
+      getAdminRfps: () => get('/crm/rfps'),
+      getRfpDetail: (id) => get(`/crm/rfps/${encodeURIComponent(id)}`),
+      createAdminRfp: (input) => post('/crm/rfps', input),
+      updateAdminRfp: (id, patch) => patchReq(`/crm/rfps/${encodeURIComponent(id)}`, patch),
+      transitionRfpStatus: (id, targetStatus, note) =>
+        post(`/crm/rfps/${encodeURIComponent(id)}/transition`, { targetStatus, note }),
+      setRfpPublished: (id, publish) =>
+        patchReq(`/crm/rfps/${encodeURIComponent(id)}/publish`, { publish }),
+      inviteRfpVendors: (rfpId, invitations) =>
+        post(`/crm/rfps/${encodeURIComponent(rfpId)}/invite`, { invitations }),
+      answerRfpQuestion: (questionId, input) =>
+        post(`/crm/rfps/questions/${encodeURIComponent(questionId)}/answer`, input),
+      getRfpProposals: (rfpId, mine) => {
+        const params = new URLSearchParams();
+        if (rfpId) params.set('rfpId', rfpId);
+        if (mine) params.set('mine', 'true');
+        const qs = params.toString();
+        return get(qs ? `/crm/rfps/proposals?${qs}` : '/crm/rfps/proposals');
+      },
+      submitPartnerProposal: (rfpId, input) =>
+        post(`/crm/rfps/${encodeURIComponent(rfpId)}/proposals`, input),
+      revisePartnerProposal: (rfpId, proposalId, input) =>
+        patchReq(
+          `/crm/rfps/${encodeURIComponent(rfpId)}/proposals/${encodeURIComponent(proposalId)}/revise`,
+          input,
+        ),
+      updateRfpProposalStatus: (proposalId, status, reviewerNotes) =>
+        patchReq(`/crm/rfps/proposals/${encodeURIComponent(proposalId)}/status`, {
+          status,
+          reviewerNotes,
+        }),
+      evaluateRfpProposal: (rfpId, proposalId, input) =>
+        post(
+          `/crm/rfps/${encodeURIComponent(rfpId)}/proposals/${encodeURIComponent(proposalId)}/evaluate`,
+          input,
+        ),
+      getRfpContracts: () => get('/crm/rfps/contracts'),
+      createRfpContract: (rfpId, input) =>
+        post(`/crm/rfps/${encodeURIComponent(rfpId)}/contracts`, input),
+      getRfpTemplates: () => get('/crm/rfps/templates'),
+      upsertRfpTemplate: (input) => post('/crm/rfps/templates', input),
+      getPropertyRequirements: () => get('/crm/requirements'),
+      convertRequirementToRfp: (requirementId) =>
+        post(`/crm/requirements/${encodeURIComponent(requirementId)}/convert-to-rfp`, {}),
+      getAiCommandCenter: () => get('/crm/ai/command-center'),
+      getAiAgents: () => get('/crm/ai/agents'),
+      updateAiAgent: (agentKey, input) =>
+        patchReq(`/crm/ai/agents/${encodeURIComponent(agentKey)}`, input),
+      getAiKnowledge: () => get('/crm/ai/knowledge'),
+      createAiKnowledge: (input) => post('/crm/ai/knowledge', input),
+      getAiUsage: () => get('/crm/ai/usage'),
+      getAiApprovals: () => get('/crm/ai/approvals'),
+      reviewAiApproval: (id, decision, reviewedNote) =>
+        patchReq(`/crm/ai/approvals/${encodeURIComponent(id)}`, { decision, reviewedNote }),
+      getAiLeadScoring: () => get('/crm/ai/lead-scoring'),
+      aiDiscoverPublic: (input) => post('/public/ai/discover', input),
+      getPropertyMedia: (propertyId) =>
+        get(`/crm/properties/${encodeURIComponent(propertyId)}/media`),
+      upsertPropertyMedia: (propertyId, input) =>
+        post(`/crm/properties/${encodeURIComponent(propertyId)}/media`, input),
+      deletePropertyMedia: (mediaId) =>
+        delReq(`/crm/properties/media/${encodeURIComponent(mediaId)}`),
+      getStorageSettings: () => get('/crm/settings/storage'),
+      updateStorageSettings: (input) => patchReq('/crm/settings/storage', input),
+      testStorageSettings: () => post('/crm/settings/storage/test', {}),
+      presignPropertyMediaUpload: (input) => post('/crm/properties/media/presign', input),
+      uploadMediaAssetFile: async (file, kind, propertyId) => {
+        const presign = await post<PresignMediaUploadResult>('/crm/properties/media/presign', {
+          filename: file.name,
+          contentType: file.type || 'application/octet-stream',
+          sizeBytes: Math.max(1, file.size),
+          kind,
+          propertyId,
+        });
+        if (presign.method === 'PUT' && presign.uploadUrl) {
+          const putRes = await fetch(presign.uploadUrl, {
+            method: 'PUT',
+            headers: presign.headers,
+            body: file,
+          });
+          if (!putRes.ok) {
+            throw new Error(`S3 upload failed (${putRes.status})`);
+          }
+        }
+        return { url: presign.publicUrl, objectKey: presign.objectKey, provider: presign.provider };
+      },
+      getPropertyPriceHistory: (propertyId) =>
+        get(`/crm/properties/${encodeURIComponent(propertyId)}/history`),
+      recordPropertyPriceChange: (propertyId, input) =>
+        post(`/crm/properties/${encodeURIComponent(propertyId)}/history`, input),
+      bulkImportProperties: (rows) => post('/crm/properties/bulk-import', { rows }),
     };
   }
 
+  const mockUae = createMockUaeRoutes();
+
   return {
+    uae: mockUae,
     async getHealth() {
       return mockReturn({
         status: 'ok',
@@ -2090,6 +2526,176 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       writeMockDb(db);
       return mockReturn(updated);
     },
+
+    // Enterprise RFP, AI Platform, Property Media & Market Config
+    getPublicRfps: (filters) => mockReturn(listPublicRfpsInDb(filters)),
+    getPublicRfpBySlug: (slug) => mockReturn(getPublicRfpBySlugInDb(slug)),
+    askPublicRfpQuestion: (slug, input) => mockReturn(askPublicRfpQuestionInDb(slug, input)),
+    submitPublicRfpProposal: (slug, input) => mockReturn(submitPublicRfpProposalInDb(slug, input)),
+    trackPublicRfpProposal: (code) => mockReturn(trackPublicRfpProposalInDb(code)),
+    submitPropertyRequirement: (input) => mockReturn(submitPropertyRequirementInDb(input)),
+    getAdminRfps: () => {
+      const rfps = readMockDb().rfps;
+      return mockReturn(demoPersona === 'partner' ? listPublicRfpsInDb() : rfps);
+    },
+    getRfpDetail: (id) => mockReturn(getRfpDetailInDb(id)),
+    createAdminRfp: (input) => mockReturn(createAdminRfpInDb(input)),
+    updateAdminRfp: (id, patch) => mockReturn(updateAdminRfpInDb(id, patch)),
+    transitionRfpStatus: (id, targetStatus, note) =>
+      mockReturn(transitionRfpStatusInDb(id, targetStatus, note)),
+    setRfpPublished: (id, publish) => mockReturn(setRfpPublishedInDb(id, publish)),
+    inviteRfpVendors: (rfpId, invitations) =>
+      mockReturn(inviteRfpVendorsInDb(rfpId, invitations)),
+    answerRfpQuestion: (questionId, input) =>
+      mockReturn(answerRfpQuestionInDb(questionId, input.answer, input.isPublicToAll ?? true)),
+    getRfpProposals: (rfpId, mine) => {
+      const isPartner = demoPersona === 'partner' || Boolean(mine);
+      const user = DEMO_USERS[demoPersona];
+      return mockReturn(
+        listProposalsInDb({
+          rfpId,
+          mineOnly: isPartner,
+          actorUserId: user?.id,
+          actorEmail: user?.email,
+        }),
+      );
+    },
+    submitPartnerProposal: (rfpId, input) =>
+      mockReturn(
+        submitOrRevisePartnerProposalInDb(rfpId, {
+          ...input,
+          submittedByUserId: DEMO_USERS[demoPersona]?.id,
+        }),
+      ),
+    revisePartnerProposal: (rfpId, proposalId, input) =>
+      mockReturn(
+        submitOrRevisePartnerProposalInDb(
+          rfpId,
+          { ...input, submittedByUserId: DEMO_USERS[demoPersona]?.id },
+          proposalId,
+        ),
+      ),
+    updateRfpProposalStatus: (proposalId, status, reviewerNotes) =>
+      mockReturn(updateProposalStatusInDb(proposalId, status, reviewerNotes)),
+    evaluateRfpProposal: (rfpId, proposalId, input) =>
+      mockReturn(evaluateRfpProposalInDb(rfpId, proposalId, input)),
+    getRfpContracts: () => mockReturn(readMockDb().rfpContracts),
+    createRfpContract: (rfpId, input) => mockReturn(createRfpContractInDb(rfpId, input)),
+    getRfpTemplates: () => mockReturn(listRfpTemplatesInDb()),
+    upsertRfpTemplate: (input) => mockReturn(upsertRfpTemplateInDb(input)),
+    getPropertyRequirements: () => mockReturn(listPropertyRequirementsInDb()),
+    convertRequirementToRfp: (requirementId) =>
+      mockReturn(convertRequirementToRfpInDb(requirementId)),
+
+    getAiCommandCenter: () => mockReturn(getAiCommandCenterInDb()),
+    getAiAgents: () => mockReturn(readMockDb().aiAgents),
+    updateAiAgent: (agentKey, input) => mockReturn(updateAiAgentInDb(agentKey, input)),
+    getAiKnowledge: () => mockReturn(readMockDb().aiKnowledge),
+    createAiKnowledge: (input) => mockReturn(createAiKnowledgeInDb(input)),
+    getAiUsage: () => mockReturn(readMockDb().aiUsage),
+    getAiApprovals: () => mockReturn(readMockDb().aiApprovals),
+    reviewAiApproval: (id, decision, reviewedNote) =>
+      mockReturn(reviewAiApprovalInDb(id, decision, reviewedNote)),
+    getAiLeadScoring: () => mockReturn(getAiLeadScoringInDb()),
+    aiDiscoverPublic: (input) => mockReturn(discoverPublicPropertiesInDb(input)),
+
+    getPropertyMedia: (propertyId) => mockReturn(getPropertyMediaInDb(propertyId)),
+    upsertPropertyMedia: (propertyId, input) =>
+      mockReturn(upsertPropertyMediaInDb(propertyId, input)),
+    deletePropertyMedia: (mediaId) => mockReturn(deletePropertyMediaInDb(mediaId)),
+    getStorageSettings: () => {
+      const defaults: StorageSettingsDto = {
+        provider: 'minio',
+        enabled: true,
+        endpoint: 'http://127.0.0.1:9000',
+        region: 'me-central-1',
+        bucket: 'propcrm-media',
+        accessKeyId: 'propcrm-minio-admin',
+        hasSecretKey: true,
+        maskedSecretKey: '••••9000',
+        publicBaseUrl: 'https://cdn.castlenest.ae/media',
+        maxUploadMb: 500,
+        forcePathStyle: true,
+      };
+      if (typeof window !== 'undefined') {
+        try {
+          const raw = window.localStorage.getItem('propcrm_storage_cfg_v1');
+          if (raw) return mockReturn({ ...defaults, ...(JSON.parse(raw) as Partial<StorageSettingsDto>) });
+        } catch {
+          // ignore
+        }
+      }
+      return mockReturn(defaults);
+    },
+    updateStorageSettings: async (input) => {
+      const next: StorageSettingsDto = {
+        provider: input.provider,
+        enabled: input.enabled,
+        endpoint: input.endpoint,
+        region: input.region,
+        bucket: input.bucket,
+        accessKeyId: input.accessKeyId,
+        hasSecretKey: Boolean(input.secretAccessKey) || true,
+        maskedSecretKey: input.secretAccessKey ? `••••${input.secretAccessKey.slice(-4)}` : '••••9000',
+        publicBaseUrl: input.publicBaseUrl,
+        maxUploadMb: input.maxUploadMb,
+        forcePathStyle: input.forcePathStyle,
+        updatedAt: new Date().toISOString(),
+      };
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem('propcrm_storage_cfg_v1', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+      return mockReturn(next);
+    },
+    testStorageSettings: () =>
+      mockReturn({
+        ok: true,
+        provider: 'minio',
+        message: 'Object storage bucket verified (SigV4 presign ready · max 500 MB per asset).',
+        latencyMs: 18,
+      }),
+    presignPropertyMediaUpload: (input) => {
+      const safe = input.filename.replace(/[^a-zA-Z0-9._-]+/g, '-') || 'asset.bin';
+      const key = `tenants/demo/properties/${input.propertyId || 'draft'}/${Date.now()}-${safe}`;
+      return mockReturn({
+        method: 'LOCAL',
+        uploadUrl: '',
+        publicUrl: `https://cdn.castlenest.ae/media/${key}`,
+        objectKey: key,
+        provider: 'minio',
+        expiresInSeconds: 900,
+        headers: {},
+      });
+    },
+    uploadMediaAssetFile: async (file, kind, propertyId) => {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-') || 'asset.bin';
+      const key = `tenants/demo/properties/${propertyId || 'draft'}/${Date.now()}-${safe}`;
+      if (kind === 'panorama_360') {
+        return { url: '/media/sample-panorama.png', objectKey: key, provider: 'minio' };
+      }
+      if (kind === 'model_3d') {
+        return { url: '/media/sample-residence.glb', objectKey: key, provider: 'minio' };
+      }
+      if (kind === 'floorplan_2d' || kind === 'floorplan_3d') {
+        return { url: '/media/sample-floorplan.svg', objectKey: key, provider: 'minio' };
+      }
+      if (kind === 'image' && typeof URL !== 'undefined' && typeof file === 'object') {
+        try {
+          return { url: URL.createObjectURL(file), objectKey: key, provider: 'minio' };
+        } catch {
+          // ignore in non-DOM
+        }
+      }
+      return { url: `https://cdn.castlenest.ae/media/${key}`, objectKey: key, provider: 'minio' };
+    },
+    getPropertyPriceHistory: (propertyId) => mockReturn(getPropertyPriceHistoryInDb(propertyId)),
+    recordPropertyPriceChange: (propertyId, input) =>
+      mockReturn(recordPropertyPriceChangeInDb(propertyId, input)),
+    bulkImportProperties: (rows) => mockReturn(bulkImportPropertiesInDb(rows)),
   };
 }
 

@@ -95,8 +95,15 @@ ${formatStageAndStatusVars(STAGE_COLORS.light, STATUS_COLORS.light)}
 
 [data-theme='dark'],
 .dark {
+  color-scheme: dark;
 ${formatTokenVars(CRM_DARK_TOKENS)}
 ${formatStageAndStatusVars(STAGE_COLORS.dark, STATUS_COLORS.dark)}
+}
+
+[data-theme='dark'] select,
+.dark select {
+  background-color: var(--pc-surface);
+  color: var(--pc-text);
 }
 
 /* Public Website stays light-only with editorial proportions */

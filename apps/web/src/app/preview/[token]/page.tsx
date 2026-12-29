@@ -39,7 +39,7 @@ export default async function CmsPreviewPage({
               <p className="font-mono text-xs text-[var(--pc-text-muted)]">
                 Status: {preview.status} • Slug: {preview.slug}
               </p>
-              <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)]">
+              <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)]">
                 {preview.pageTitle}
               </h1>
             </header>
@@ -53,7 +53,7 @@ export default async function CmsPreviewPage({
                   <p className="font-mono text-[11px] uppercase text-[var(--pc-primary)]">
                     Section: {sec.type}
                   </p>
-                  <h2 className="mt-1 font-editorial text-2xl text-[var(--pc-text)]">
+                  <h2 className="mt-1 font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                     {sec.heading}
                   </h2>
                   <p className="mt-1.5 text-sm text-[var(--pc-text-secondary)]">{sec.summary}</p>
@@ -70,7 +70,7 @@ export default async function CmsPreviewPage({
           </article>
         ) : (
           <div className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-8 text-center">
-            <h1 className="font-editorial text-3xl text-[var(--pc-text)]">
+            <h1 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">
               Preview Token Expired or Invalid
             </h1>
             <p className="mt-2 text-sm text-[var(--pc-text-secondary)]">

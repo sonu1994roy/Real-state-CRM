@@ -22,7 +22,7 @@ test.describe('Step 1 Design System & Component Gallery Quality Gates', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/gallery');
       await expect(
-        page.getByRole('heading', { name: /Quiet Architectural Luxury/i }),
+        page.getByRole('heading', { name: /Design System & Component Gallery/i }),
       ).toBeVisible();
 
       const lightOverflow = await page.evaluate(

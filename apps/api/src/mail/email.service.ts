@@ -142,7 +142,17 @@ export class EmailService {
     return 'log';
   }
 
-  async sendEmail(input: SendEmailInput): Promise<SentEmailRecord> {
+  hasLiveTransport(): boolean {
+    const transport = this.resolveTransport();
+    return Boolean(
+      (transport === 'resend' && process.env.RESEND_API_KEY) ||
+      (transport === 'webhook' && process.env.EMAIL_WEBHOOK_URL) ||
+      (transport === 'smtp' && process.env.SMTP_HOST),
+    );
+  }
+
+  async sendEmail(input: SendEmailInput, requireLiveTransport = false): Promise<SentEmailRecord> {
+    if (requireLiveTransport && !this.hasLiveTransport()) throw new Error('Live email transport is not configured');
     const transport = this.resolveTransport();
     const from = process.env.EMAIL_FROM || 'PropCRM Security <no-reply@propcrm.local>';
     const record: SentEmailRecord = {
@@ -156,6 +166,7 @@ export class EmailService {
       if (transport === 'resend' && process.env.RESEND_API_KEY) {
         const res = await fetch('https://api.resend.com/emails', {
           method: 'POST',
+          signal: AbortSignal.timeout(8000),
           headers: {
             Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
             'Content-Type': 'application/json',
@@ -168,6 +179,7 @@ export class EmailService {
       } else if (transport === 'webhook' && process.env.EMAIL_WEBHOOK_URL) {
         const res = await fetch(process.env.EMAIL_WEBHOOK_URL, {
           method: 'POST',
+          signal: AbortSignal.timeout(8000),
           headers: {
             'Content-Type': 'application/json',
             ...(process.env.EMAIL_WEBHOOK_KEY
@@ -193,6 +205,7 @@ export class EmailService {
         this.logger.log(`[DEV MAIL] to=${input.to} subject="${input.subject}"`);
       }
     } catch (err) {
+      if (requireLiveTransport) throw err;
       const msg = err instanceof Error ? err.message : String(err);
       this.logger.error(`Email delivery failed (${transport}) for ${input.to}: ${msg}`);
       if (process.env.EMAIL_STRICT === 'true') {
@@ -200,8 +213,10 @@ export class EmailService {
       }
     }
 
-    this.outbox.unshift(record);
-    if (this.outbox.length > 50) this.outbox.pop();
+    if (!requireLiveTransport) {
+      this.outbox.unshift(record);
+      if (this.outbox.length > 50) this.outbox.pop();
+    }
     return record;
   }
 

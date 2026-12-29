@@ -36,7 +36,7 @@ function AuthShellFrame({
       <header className="border-b border-[var(--pc-border)] bg-[var(--pc-surface)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/welcome" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-[var(--pc-primary)] font-editorial text-lg text-[var(--pc-primary-fg)]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-[var(--pc-primary)] text-sm font-bold text-[var(--pc-primary-fg)]">
               P
             </span>
             <div>
@@ -84,7 +84,7 @@ export function CrmLandingPage() {
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--pc-success)]" aria-hidden="true" />
               Builder + Brokerage + Website CMS + Collections
             </div>
-            <h1 className="font-editorial text-4xl leading-[1.1] text-[var(--pc-text)] sm:text-5xl">
+            <h1 className="text-3xl leading-tight font-semibold tracking-tight text-[var(--pc-text)] sm:text-4xl">
               Unified Control for Real Estate Sales, Inventory &amp; Finance.
             </h1>
             <p className="max-w-2xl text-[15px] leading-6 text-[var(--pc-text-secondary)]">

@@ -15,7 +15,7 @@ export default async function GrievancePage() {
       slug="grievance"
       childrenAfter={
         <section className="mx-auto max-w-4xl space-y-4">
-          <h2 className="font-editorial text-3xl text-[var(--pc-text)]">
+          <h2 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">
             Submit a DPDP Privacy or Grievance Request
           </h2>
           <p className="text-sm text-[var(--pc-text-secondary)]">

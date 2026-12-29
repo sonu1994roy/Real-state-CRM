@@ -1,6 +1,9 @@
 import type { components, paths } from './generated';
 
 export type { components, paths };
+export type * from './uae';
+export type * from './enterprise';
+import type { PropertyMediaAssetDto, RfpDto } from './enterprise';
 
 export type HealthResponse = components['schemas']['HealthResponseDto'];
 export type TenantSummary = components['schemas']['TenantSummaryDto'];
@@ -19,7 +22,8 @@ export type TenantModuleKey =
   | 'module.commercial'
   | 'module.partners'
   | 'module.website'
-  | 'module.postsales';
+  | 'module.postsales'
+  | 'module.uae';
 
 export type DashboardPersona =
   | 'agent'
@@ -60,7 +64,7 @@ export type PublicPropertyVariant = 'builder_unit' | 'resale' | 'rental' | 'comm
 
 export type PublicTransactionType = 'Buy' | 'Rent';
 
-export type PublicLocale = 'en' | 'hi' | 'bn';
+export type PublicLocale = 'en' | 'ar' | 'hi' | 'bn';
 
 export interface PublicMenuItemDto {
   label: string;
@@ -138,6 +142,10 @@ export interface PublicListingDto {
   heroImageUrl: string;
   heroImageAlt: string;
   galleryImages: { url: string; alt: string; caption: string }[];
+  mediaAssets?: PropertyMediaAssetDto[];
+  isOffPlan?: boolean;
+  marketSource?: 'direct' | 'developer' | 'secondary' | 'provider';
+  currency?: string;
   description: string;
   specs: PublicListingSpecDto[];
   neighborhoodHighlights: PublicNeighborhoodHighlightDto[];
@@ -340,7 +348,10 @@ export interface PublicPortalBundleDto {
     faqsHeading: string;
     faqsLead: string;
   };
-  localeCopy: Record<PublicLocale, PublicLocaleCopyDto>;
+  localeCopy: Partial<Record<PublicLocale, PublicLocaleCopyDto>> & { en: PublicLocaleCopyDto };
+  currency?: string;
+  defaultMarket?: string;
+  publishedRfps?: RfpDto[];
   homepageSections?: PublicHomepageSectionConfigDto[];
   listings: PublicListingDto[];
   projects: PublicProjectDto[];

@@ -16,7 +16,7 @@ export default async function BlogPage() {
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="mb-8 border-b border-[var(--pc-border)] pb-6">
           <p className="text-xs font-medium text-[var(--pc-primary)]">Research &amp; Perspective</p>
-          <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+          <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
             The Architectural &amp; Advisory Journal
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--pc-text-secondary)]">

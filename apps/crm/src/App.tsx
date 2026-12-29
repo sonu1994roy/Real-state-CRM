@@ -22,6 +22,25 @@ import {
 } from './features/auth/CrmAuthPages';
 import { RoleDashboardPage } from './features/dashboard/RoleDashboardPage';
 import { ComponentGalleryPage } from './features/gallery/ComponentGalleryPage';
+import {
+  AiAgentsPage,
+  AiBuyerAgentPage,
+  AiCommandCenterPage,
+  AiConversationsPage,
+  AiGovernancePage,
+  AiInvestorAgentPage,
+  AiKnowledgePage,
+  AiLeadScoringPage,
+  AiSettingsPage,
+} from './features/ai/AiPlatformPages';
+import { PropertyConnectorsPage } from './features/properties/PropertyConnectorsPage';
+import { RfpOverviewPage } from './features/rfp/RfpOverviewPage';
+import { RfpCreatePage } from './features/rfp/RfpCreatePage';
+import { RfpWorkspacePage } from './features/rfp/RfpWorkspacePage';
+import { RfpComparePage } from './features/rfp/RfpComparePage';
+import { PartnerRfpPortalPage } from './features/rfp/PartnerRfpPortalPage';
+import { ClientRequirementsPage } from './features/rfp/ClientRequirementsPage';
+import { RfpTemplatesPage } from './features/rfp/RfpTemplatesPage';
 import { LeadsPage } from './features/crm/LeadsPage';
 import { LeadDetailPage } from './features/crm/LeadDetailPage';
 import { LeadFormPage } from './features/crm/LeadFormPage';
@@ -120,10 +139,13 @@ function CrmShellLayout() {
   });
 
   const filteredGroups = useMemo(() => {
-    const modules = resolveTenantModules(demoTenant, moduleOverrides);
+    const liveModules = sessionQuery.data?.tenant.modules;
+    const modules = !isMockMode && liveModules?.['module.uae']
+      ? liveModules
+      : resolveTenantModules(demoTenant, moduleOverrides);
     const permissions = authUser?.permissions ?? sessionQuery.data?.user.permissions ?? ['*:*'];
     return filterNavigationGroups(CRM_NAV_GROUPS, modules, permissions);
-  }, [authUser?.permissions, demoTenant, moduleOverrides, sessionQuery.data?.user.permissions]);
+  }, [authUser?.permissions, demoTenant, isMockMode, moduleOverrides, sessionQuery.data]);
 
   const commandItems = useMemo<CommandItem[]>(() => {
     return filteredGroups.flatMap((group) =>
@@ -207,7 +229,7 @@ function CrmShellLayout() {
               >
                 <option value="builder">Builder Tenant</option>
                 <option value="brokerage">Brokerage Tenant</option>
-                <option value="unified">Unified (All Modules)</option>
+                <option value="unified">Unified (AED · Dubai &amp; Global)</option>
               </select>
 
               <label className="sr-only" htmlFor="demo-persona-select">
@@ -248,6 +270,18 @@ function CrmShellLayout() {
           <Route path="/crm/visits" element={<VisitsPage />} />
           <Route path="/crm/calls" element={<CallsPage />} />
           <Route path="/crm/inbox" element={<InboxPage />} />
+          <Route path="/crm/uae" element={<Navigate to="/ai/command-center" replace />} />
+
+          {/* AI Platform */}
+          <Route path="/ai/command-center" element={<AiCommandCenterPage />} />
+          <Route path="/ai/agents" element={<AiAgentsPage />} />
+          <Route path="/ai/buyer-agent" element={<AiBuyerAgentPage />} />
+          <Route path="/ai/investor-agent" element={<AiInvestorAgentPage />} />
+          <Route path="/ai/conversations" element={<AiConversationsPage />} />
+          <Route path="/ai/lead-scoring" element={<AiLeadScoringPage />} />
+          <Route path="/ai/knowledge" element={<AiKnowledgePage />} />
+          <Route path="/ai/governance" element={<AiGovernancePage />} />
+          <Route path="/ai/settings" element={<AiSettingsPage />} />
 
           {/* 2. Properties */}
           <Route path="/properties/submissions" element={<OwnerSubmissionsPage />} />
@@ -258,6 +292,7 @@ function CrmShellLayout() {
           <Route path="/properties/projects" element={<ProjectsPage />} />
           <Route path="/properties/inventory" element={<InventoryPage />} />
           <Route path="/properties/verification" element={<VerificationPage />} />
+          <Route path="/properties/connectors" element={<PropertyConnectorsPage />} />
 
           {/* 3. Sales Operations */}
           <Route path="/sales/bookings" element={<BookingsPage />} />
@@ -302,8 +337,23 @@ function CrmShellLayout() {
           <Route path="/reports/collections" element={<ReportScreenPage kind="collections" />} />
           <Route path="/reports/commission" element={<ReportScreenPage kind="commission" />} />
           <Route path="/reports/roi" element={<ReportScreenPage kind="roi" />} />
+          <Route path="/reports/executive" element={<ReportScreenPage kind="executive" />} />
+          <Route path="/reports/agents" element={<ReportScreenPage kind="agents" />} />
+          <Route path="/reports/investors" element={<ReportScreenPage kind="investors" />} />
+          <Route path="/reports/ai" element={<ReportScreenPage kind="ai" />} />
+          <Route path="/reports/integrations" element={<ReportScreenPage kind="integrations" />} />
+
+          {/* RFP & Proposals */}
+          <Route path="/rfps" element={<RfpOverviewPage />} />
+          <Route path="/rfps/new" element={<RfpCreatePage />} />
+          <Route path="/rfps/compare" element={<RfpComparePage />} />
+          <Route path="/rfps/my-proposals" element={<PartnerRfpPortalPage />} />
+          <Route path="/rfps/requirements" element={<ClientRequirementsPage />} />
+          <Route path="/rfps/templates" element={<RfpTemplatesPage />} />
+          <Route path="/rfps/:id" element={<RfpWorkspacePage />} />
 
           {/* 8. Administration */}
+          <Route path="/admin/rfps" element={<RfpOverviewPage />} />
           <Route path="/admin/users" element={<UsersPage />} />
           <Route path="/admin/roles" element={<RolesPermissionsPage />} />
           <Route path="/admin/modules" element={<ModulesPage />} />

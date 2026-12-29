@@ -18,6 +18,9 @@ import './globals.css';
 import { getPublicPortalBundle } from '@/lib/publicApi';
 
 export async function generateMetadata(): Promise<Metadata> {
+  if (process.env.NEXT_PUBLIC_SITE_MARKET === 'uae') {
+    return { title: 'Castle & Nest Properties', description: 'Real estate advisory in Dubai, United Arab Emirates.' };
+  }
   const bundle = await getPublicPortalBundle();
   return {
     title: bundle.seo.title,

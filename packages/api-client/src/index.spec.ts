@@ -113,4 +113,33 @@ describe('@propcrm/api-client', () => {
     });
     expect(okEnquiry.success).toBe(true);
   });
+
+  it('supports RFP workflows, masked AI credentials, 3D/360 media, and Dubai NL discovery', async () => {
+    const client = createApiClient({
+      baseUrl: 'http://localhost:4000/api/v1',
+      useMock: true,
+      mockDelayMs: 0,
+    });
+
+    const rfps = await client.getPublicRfps();
+    expect(rfps.some((r) => r.code === 'RFP-CN-2026-01')).toBe(true);
+
+    const updatedAgent = await client.updateAiAgent('property_discovery', {
+      apiKey: 'sk-test-enterprise-secret-9988',
+    });
+    expect(updatedAgent?.hasApiKey).toBe(true);
+    expect(updatedAgent?.maskedApiKey).toBe('sk-t••••9988');
+    expect(updatedAgent).not.toHaveProperty('apiKey');
+
+    const aiRes = await client.aiDiscoverPublic({
+      query: 'Find a 2-bedroom apartment in Dubai Marina under AED 2.5 million',
+    });
+    expect(aiRes.matches.length).toBeGreaterThan(0);
+    expect(aiRes.matches[0]?.currency).toBe('AED');
+
+    const media = await client.getPropertyMedia('PUB-DXB-01');
+    expect(media.some((m) => m.kind === 'panorama_360')).toBe(true);
+    expect(media.some((m) => m.kind === 'model_3d')).toBe(true);
+    expect(media.some((m) => m.kind === 'floorplan_2d')).toBe(true);
+  });
 });

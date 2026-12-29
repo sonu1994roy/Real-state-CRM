@@ -34,7 +34,7 @@ import {
   useToast,
   type UploadedFileItem,
 } from '@propcrm/ui';
-import { Bell, Building2, Layers, Sparkles } from 'lucide-react';
+import { Bell, Building2, Layers, TrendingUp } from 'lucide-react';
 import { useAppStore } from '../../state/appStore';
 
 interface DemoKanbanLead {
@@ -79,8 +79,7 @@ export function ComponentGalleryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Quiet Architectural Luxury — Design System & Gallery"
-        subtitle="Single-source tokens from tokens.ts, WCAG AA verified light/dark contrast, Indic font fallbacks, and all shared components."
+        title="Design System & Component Gallery"
         actions={
           <Button size="lg" onClick={toggleTheme}>
             Toggle {theme === 'light' ? 'Dark' : 'Light'} Mode
@@ -92,8 +91,8 @@ export function ComponentGalleryPage() {
       <section className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <h2 className="font-editorial text-xl">CRM Surface Tokens ({theme})</h2>
-            <Badge tone="neutral">1px hairline border · zero heavy shadow</Badge>
+            <h2 className="text-[15px] font-semibold">CRM Surface Tokens ({theme})</h2>
+            <Badge tone="neutral">1px hairline border · crisp contrast</Badge>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
             <div className="flex flex-wrap gap-2">
@@ -126,7 +125,7 @@ export function ComponentGalleryPage() {
               <p className="font-semibold text-[var(--pc-text-secondary)]">
                 Typography &amp; Multilingual Fallbacks
               </p>
-              <p className="font-editorial text-2xl text-[var(--pc-text)]">
+              <p className="text-xl font-semibold tracking-tight text-[var(--pc-text)]">
                 The Horizon Residence — হোয়াইটফিল্ড · व्हाइटफ़ील्ड
               </p>
               <p className="text-sm tabular-nums text-[var(--pc-text-secondary)]">
@@ -143,8 +142,8 @@ export function ComponentGalleryPage() {
 
         <Card data-surface="web">
           <CardHeader>
-            <h2 className="font-editorial text-xl">Public Website Tokens (Light Only)</h2>
-            <Badge tone="neutral">Editorial Serif + Warm Alabaster</Badge>
+            <h2 className="text-[15px] font-semibold">Public Website Tokens (Light Only)</h2>
+            <Badge tone="neutral">Maritime Sapphire + Crisp Slate</Badge>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
             <div className="flex flex-wrap gap-2">
@@ -171,7 +170,7 @@ export function ComponentGalleryPage() {
               ))}
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
-              <Button size="sm">Primary Terracotta CTA</Button>
+              <Button size="sm">Primary Action CTA</Button>
               <Button size="sm" variant="outline">
                 Secondary Outline
               </Button>
@@ -183,7 +182,7 @@ export function ComponentGalleryPage() {
       {/* Complete Status & Stage Palette */}
       <Card>
         <CardHeader>
-          <h2 className="font-editorial text-xl">
+          <h2 className="text-[15px] font-semibold">
             Pipeline Stages &amp; Status Tokens (Text + Icon, Emerald Strictly Available / Active)
           </h2>
         </CardHeader>
@@ -232,14 +231,14 @@ export function ComponentGalleryPage() {
 
       {/* StatCards */}
       <section className="space-y-2">
-        <h2 className="font-editorial text-xl">Executive KPI Strip (1px borders, tabular-nums)</h2>
+        <h2 className="text-[15px] font-semibold">Executive KPI Strip (1px borders, tabular-nums)</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Active Listings"
             value="142"
             delta="+14% this week"
             trend="positive"
-            icon={<Sparkles className="h-4 w-4" />}
+            icon={<TrendingUp className="h-4 w-4" />}
           />
           <StatCard
             label="Held Units (48h)"
@@ -266,7 +265,7 @@ export function ComponentGalleryPage() {
 
       {/* FilterBar & DataTable */}
       <section className="space-y-3">
-        <h2 className="font-editorial text-xl">FilterBar &amp; DataTable</h2>
+        <h2 className="text-[15px] font-semibold">FilterBar &amp; DataTable</h2>
         <FilterBar
           searchValue={search}
           onSearchChange={setSearch}
@@ -331,7 +330,7 @@ export function ComponentGalleryPage() {
 
       {/* KanbanBoard */}
       <section className="space-y-3">
-        <h2 className="font-editorial text-xl">KanbanBoard</h2>
+        <h2 className="text-[15px] font-semibold">KanbanBoard</h2>
         <KanbanBoard
           itemKey={(i) => i.id}
           onMoveItem={moveKanban}
@@ -370,7 +369,7 @@ export function ComponentGalleryPage() {
       <section className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <h2 className="font-editorial text-xl">Stepper &amp; FileUploader</h2>
+            <h2 className="text-[15px] font-semibold">Stepper &amp; FileUploader</h2>
           </CardHeader>
           <CardContent className="space-y-6">
             <Stepper
@@ -392,7 +391,7 @@ export function ComponentGalleryPage() {
 
         <Card>
           <CardHeader>
-            <h2 className="font-editorial text-xl">Timeline</h2>
+            <h2 className="text-[15px] font-semibold">Timeline</h2>
           </CardHeader>
           <CardContent>
             <Timeline
@@ -425,7 +424,7 @@ export function ComponentGalleryPage() {
       <section className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <h2 className="font-editorial text-xl">Drawer, Modal, Toast &amp; CommandPalette</h2>
+            <h2 className="text-[15px] font-semibold">Drawer, Modal, Toast &amp; CommandPalette</h2>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setDrawerOpen(true)}>
@@ -462,7 +461,7 @@ export function ComponentGalleryPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-editorial text-xl">Skeleton Loaders</h2>
+        <h2 className="text-[15px] font-semibold">Skeleton Loaders</h2>
         <div className="grid gap-4 lg:grid-cols-2">
           <SkeletonCard />
           <SkeletonTable rows={3} columns={3} />

@@ -5,13 +5,13 @@ import {
   StatusPill,
   TRUST_BADGE_META,
   formatArea,
-  formatINR,
+  formatMoney,
 } from '@propcrm/ui';
 import { MapPin } from 'lucide-react';
 import { getPublicListingById, getPublicPortalBundle } from '@/lib/publicApi';
 import { PortalShell } from '@/components/PortalShell';
 import { JsonLdScript, ShareButton } from '@/components/JsonLdScript';
-import { PropertyGallery } from '@/components/PropertyGallery';
+import { PropertyMediaExperienceTabs } from '@/components/PropertyMediaExperienceTabs';
 import { EmiCalculator } from '@/components/EmiCalculator';
 import { PropertyInquiryCard } from '@/components/PropertyInquiryCard';
 
@@ -74,7 +74,7 @@ export default async function PropertyDetailPage({
               <p className="text-xs font-medium text-[var(--pc-primary)]">
                 {listing.variantLabel} • {listing.possessionLabel}
               </p>
-              <h1 className="mt-2 font-editorial text-4xl leading-tight text-[var(--pc-text)] sm:text-5xl">
+              <h1 className="mt-2 font-semibold tracking-tight text-4xl leading-tight text-[var(--pc-text)] sm:text-5xl">
                 {listing.title}
               </h1>
               <p className="mt-2 flex items-center gap-1.5 text-sm text-[var(--pc-text-secondary)]">
@@ -96,7 +96,7 @@ export default async function PropertyDetailPage({
 
             <div className="md:text-right">
               <p className="tabular-nums text-3xl font-semibold tracking-tight text-[var(--pc-text)]">
-                {formatINR(listing.priceMinor, {
+                {formatMoney(listing.priceMinor, listing.currency ?? 'AED', {
                   style: listing.isPerMonth ? 'full' : 'compact',
                   perMonth: listing.isPerMonth,
                 })}
@@ -104,19 +104,19 @@ export default async function PropertyDetailPage({
               <p className="mt-1 tabular-nums text-xs text-[var(--pc-text-muted)]">
                 {formatArea(listing.areaSqFt)}
                 {listing.pricePerSqFtMinor
-                  ? ` • ${formatINR(listing.pricePerSqFtMinor, { style: 'full' })}/sq.ft.`
+                  ? ` • ${formatMoney(listing.pricePerSqFtMinor, listing.currency ?? 'AED', { style: 'full' })}/sq.ft.`
                   : ''}
               </p>
             </div>
           </div>
         </header>
 
-        <PropertyGallery listing={listing} />
+        <PropertyMediaExperienceTabs listing={listing} />
 
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="space-y-10 lg:col-span-8">
             <section>
-              <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+              <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                 Architectural Overview
               </h2>
               <p className="mt-3 text-base leading-relaxed text-[var(--pc-text-secondary)]">
@@ -133,7 +133,7 @@ export default async function PropertyDetailPage({
             </section>
 
             <section className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-              <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+              <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                 Key Specifications
               </h2>
               <dl className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -152,7 +152,7 @@ export default async function PropertyDetailPage({
             </section>
 
             <section className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-              <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+              <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                 Neighborhood &amp; Connectivity
               </h2>
               <div className="mt-4 divide-y divide-[var(--pc-border)]">
@@ -177,6 +177,7 @@ export default async function PropertyDetailPage({
 
             <EmiCalculator
               priceMinor={listing.priceMinor}
+              currency={listing.currency ?? 'AED'}
               isPerMonth={listing.isPerMonth}
               propertyTitle={listing.title}
             />

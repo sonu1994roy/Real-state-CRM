@@ -17,14 +17,23 @@ import { apiClient } from '../../state/appStore';
 import { exportToCsv } from '../../components/CrmHelpers';
 
 export type ReportKind =
+  | 'executive'
   | 'sales'
   | 'leads'
   | 'inventory'
   | 'collections'
   | 'commission'
-  | 'roi';
+  | 'roi'
+  | 'agents'
+  | 'investors'
+  | 'ai'
+  | 'integrations';
 
 const REPORT_HEADERS: Record<ReportKind, { title: string; subtitle: string }> = {
+  executive: {
+    title: 'Executive Management Summary',
+    subtitle: 'Consolidated portfolio pipeline, active stock, AI automation throughput, and collections across markets.',
+  },
   sales: {
     title: 'Sales & Bookings Report',
     subtitle: 'Bookings by project, unit configuration, and discount approvals.',
@@ -49,6 +58,22 @@ const REPORT_HEADERS: Record<ReportKind, { title: string; subtitle: string }> = 
     title: 'Marketing Spend & Ad ROI Report',
     subtitle: 'Cost per lead, visit conversion, and booking attribution across sources.',
   },
+  agents: {
+    title: 'Agent & Advisor Performance',
+    subtitle: 'Closed revenue attainment, target attainment, and response velocity per advisor.',
+  },
+  investors: {
+    title: 'Investor Portfolio & Yield Analytics',
+    subtitle: 'Verified asset allocations, projected rental yield bands, and family-office mandates.',
+  },
+  ai: {
+    title: 'AI Operations, Quality & Cost Analytics',
+    subtitle: 'Agent invocation accuracy, fallback rate, token usage, and USD budget pacing.',
+  },
+  integrations: {
+    title: 'Integration & Feed Monitoring Report',
+    subtitle: 'External portal feed health, webhook sync throughput, and RERA compliance checks.',
+  },
 };
 
 export function ReportScreenPage({ kind }: { kind: ReportKind }) {
@@ -58,12 +83,18 @@ export function ReportScreenPage({ kind }: { kind: ReportKind }) {
   const campaignsQuery = useQuery({ queryKey: ['campaigns'], queryFn: () => apiClient.getCampaigns() });
   const collectionsQuery = useQuery({ queryKey: ['collections'], queryFn: () => apiClient.getCollections() });
   const commissionsQuery = useQuery({ queryKey: ['commissions'], queryFn: () => apiClient.getCommissions() });
+  const usersQuery = useQuery({ queryKey: ['crm-users'], queryFn: () => apiClient.getUsers() });
+  const aiUsageQuery = useQuery({ queryKey: ['ai-usage'], queryFn: () => apiClient.getAiUsage() });
+  const integrationsQuery = useQuery({ queryKey: ['integrations'], queryFn: () => apiClient.getIntegrations() });
 
   const leads = leadsQuery.data ?? [];
   const projects = projectsQuery.data ?? [];
   const campaigns = campaignsQuery.data ?? [];
   const collections = collectionsQuery.data ?? [];
   const commissions = commissionsQuery.data ?? [];
+  const users = usersQuery.data ?? [];
+  const aiUsage = aiUsageQuery.data ?? [];
+  const integrations = integrationsQuery.data ?? [];
 
   const meta = REPORT_HEADERS[kind];
 
@@ -74,7 +105,33 @@ export function ReportScreenPage({ kind }: { kind: ReportKind }) {
           value: p.totalUnits - p.availableUnits,
           displayValue: `${p.totalUnits - p.availableUnits}/${p.totalUnits} sold/held`,
         }))
-      : kind === 'roi' || kind === 'sales'
+      : kind === 'agents'
+        ? users
+            .filter((u) => u.targetMinor > 0)
+            .map((u) => ({
+              label: `${u.name} (${u.team})`,
+              value: Math.round((u.achievedMinor / Math.max(1, u.targetMinor)) * 100),
+              displayValue: `${Math.round((u.achievedMinor / Math.max(1, u.targetMinor)) * 100)}% of target`,
+            }))
+        : kind === 'ai'
+          ? aiUsage.map((u) => ({
+              label: `${u.agentKey} (${u.modelName})`,
+              value: u.promptTokens + u.completionTokens,
+              displayValue: `${u.promptTokens + u.completionTokens} tok · $${u.estimatedCostUsd.toFixed(4)}`,
+            }))
+          : kind === 'integrations'
+            ? integrations.map((i) => ({
+                label: `${i.provider} (${i.category})`,
+                value: i.status === 'connected' ? 100 : 35,
+                displayValue: `${i.status} · ${i.lastSyncAt}`,
+              }))
+            : kind === 'investors'
+              ? [
+                  { label: 'Dubai Marina Waterfront (Est. 6.8% Yield)', value: 68, displayValue: 'AED 2.15M · 6.8% yield' },
+                  { label: 'Downtown Burj View Suite (Est. 5.6% Yield)', value: 56, displayValue: 'AED 4.95M · 5.6% yield' },
+                  { label: 'Dubai Hills Off-Plan (Est. 14% Dev Upside)', value: 82, displayValue: 'AED 3.85M · 60/40 Plan' },
+                ]
+              : kind === 'roi' || kind === 'sales'
         ? campaigns.map((c) => ({
             label: `${c.name} (${c.channel})`,
             value: c.bookingsCount * 10 + c.visitsCount,
@@ -104,7 +161,6 @@ export function ReportScreenPage({ kind }: { kind: ReportKind }) {
     <div className="space-y-4">
       <PageHeader
         title={meta.title}
-        subtitle={meta.subtitle}
         actions={
           <Button
             size="lg"

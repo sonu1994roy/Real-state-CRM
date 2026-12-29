@@ -32,7 +32,7 @@ import type {
   WebsitePageRecord,
 } from '@propcrm/api-client';
 import type { PublicHomepageSectionConfigDto, PublishStatus } from '@propcrm/types';
-import { ArrowDown, ArrowUp, Download, Eye, Layers, Plus, Sparkles, Star, TrendingUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Eye, Layers, Plus, RefreshCw, Star, TrendingUp } from 'lucide-react';
 import { apiClient, useAppStore } from '../../state/appStore';
 import { exportToCsv } from '../../components/CrmHelpers';
 
@@ -73,12 +73,11 @@ export function WebsiteDashboardPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Website CMS Overview & Homepage Control"
-        subtitle="Configure homepage section ordering, Featured & Trending listings, and approval-gated ISR publishing."
+        title="Website CMS Overview"
         actions={
           <Button
             size="lg"
-            leftIcon={<Sparkles className="h-4 w-4" />}
+            leftIcon={<RefreshCw className="h-4 w-4" />}
             onClick={async () => {
               await queryClient.invalidateQueries({ queryKey: ['public-portal-bundle-cms'] });
               pushToast({ title: 'Homepage CMS cache synced with Next.js public portal', tone: 'success' });
@@ -260,7 +259,6 @@ export function WebsitePagesBuilderPage() {
     <div className="space-y-4">
       <PageHeader
         title="Page Builder & Typed Sections"
-        subtitle="Manage homepage and landing page blocks with signed preview URLs, approval workflow, and version rollback."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNewOpen(true)}>
             New Page
@@ -423,7 +421,6 @@ export function PublishingQueuePage() {
     <div className="space-y-4">
       <PageHeader
         title="Publishing & Approval Queue"
-        subtitle="Content editors submit drafts; approvers validate RERA, images, and slugs before publish."
         actions={
           <Button
             size="lg"
@@ -483,7 +480,6 @@ export function MediaLibraryPage() {
     <div className="space-y-4">
       <PageHeader
         title="Media Library (S3 / CDN)"
-        subtitle="Project galleries, floor plans, and brochures with alt-text governance and usage counts."
         actions={
           <Button
             size="lg"
@@ -568,7 +564,6 @@ export function MenusPage() {
     <div className="space-y-4">
       <PageHeader
         title="Menus & Navigation"
-        subtitle="Configure header, footer, and mobile menu trees rendered dynamically on apps/web."
         actions={<Button size="lg" onClick={() => setOpen(true)}>Add Menu Item</Button>}
       />
 
@@ -650,7 +645,6 @@ export function BlogContentPage() {
     <div className="space-y-4">
       <PageHeader
         title="Blog, FAQs & Testimonials"
-        subtitle="SEO market insights, structured FAQ schema items, and approved customer reviews."
         actions={<Button size="lg" onClick={() => setOpen(true)}>New Article / FAQ</Button>}
       />
 
@@ -740,7 +734,6 @@ export function SeoRedirectsPage() {
     <div className="space-y-4">
       <PageHeader
         title="SEO & 301 Redirects"
-        subtitle="Canonical URLs, Open Graph metadata, XML sitemap sync, and slug-change redirects."
         actions={<Button size="lg" onClick={() => setOpen(true)}>Add Redirect</Button>}
       />
 
@@ -807,7 +800,6 @@ export function FormsSubmissionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Website Forms & Enquiries"
-        subtitle="Every form submission logs DPDP consent, UTM parameters, spam check, and routed CRM Lead."
         actions={
           <Button
             size="lg"
@@ -873,11 +865,9 @@ export function WebsiteSettingsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Website Settings"
-        subtitle="Custom domains, brand colors, RERA footer disclosures, and cookie consent banner."
         actions={
           <Button
             size="lg"
-            leftIcon={<Sparkles className="h-4 w-4" />}
             onClick={() => pushToast({ title: `Saved domain ${domain} & DPDP consent policy`, tone: 'success' })}
           >
             Save Settings

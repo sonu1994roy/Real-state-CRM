@@ -6,8 +6,8 @@ export default async function CommercialListingsPage() {
   return (
     <ListingDirectoryView
       bundle={bundle}
-      title="Grade-A Commercial Floors & Studios"
-      subtitle="Column-free corporate plates, family-office suites, and diplomatic workspaces across Mumbai and Delhi NCR."
+      title="Commercial Real Estate"
+      subtitle="Grade-A offices, corporate suites, and retail investments across Dubai and key business hubs."
       defaultVariant="commercial"
       breadcrumbs={[{ label: 'Commercial' }]}
     />

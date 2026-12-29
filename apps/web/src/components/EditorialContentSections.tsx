@@ -31,7 +31,7 @@ export function EditorialContentSections({
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="border-b border-[var(--pc-border)] pb-6">
-            <h2 className="font-editorial text-3xl text-[var(--pc-text)] sm:text-4xl">
+            <h2 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)] sm:text-4xl">
               {journalHeading}
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--pc-text-secondary)]">
@@ -63,7 +63,7 @@ export function EditorialContentSections({
                   <span aria-hidden="true">•</span>
                   <span>{post.readTime}</span>
                 </div>
-                <h3 className="mt-2 font-editorial text-2xl leading-snug text-[var(--pc-text)]">
+                <h3 className="mt-2 font-semibold tracking-tight text-2xl leading-snug text-[var(--pc-text)]">
                   {post.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--pc-text-secondary)]">
@@ -82,7 +82,7 @@ export function EditorialContentSections({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
-              <h2 className="font-editorial text-3xl text-[var(--pc-text)] sm:text-4xl">
+              <h2 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)] sm:text-4xl">
                 {faqsHeading}
               </h2>
               <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--pc-text-secondary)]">

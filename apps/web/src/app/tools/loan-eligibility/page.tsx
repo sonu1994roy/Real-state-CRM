@@ -18,7 +18,7 @@ export default async function LoanEligibilityPage() {
     >
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
         <header className="mb-8 border-b border-[var(--pc-border)] pb-6">
-          <h1 className="font-editorial text-4xl text-[var(--pc-text)]">
+          <h1 className="font-semibold tracking-tight text-4xl text-[var(--pc-text)]">
             Loan Eligibility &amp; Property Budget Estimator
           </h1>
           <p className="mt-2 text-sm text-[var(--pc-text-secondary)]">
