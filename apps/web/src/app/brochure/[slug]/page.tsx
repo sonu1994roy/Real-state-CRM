@@ -45,7 +45,7 @@ export default async function BrochurePage({
           <p className="font-mono text-xs text-[var(--pc-text-muted)]">
             RERA: {project.reraNumber}
           </p>
-          <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)]">
+          <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)]">
             {project.name} Digital Dossier
           </h1>
           <p className="mt-2 text-sm text-[var(--pc-text-secondary)]">

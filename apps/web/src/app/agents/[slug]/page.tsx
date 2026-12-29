@@ -59,7 +59,7 @@ export default async function AgentDetailPage({
             <div className="flex flex-col gap-6 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6 sm:flex-row">
               <div
                 aria-hidden="true"
-                className="flex h-28 w-28 shrink-0 items-center justify-center rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface-muted)] font-editorial text-4xl text-[var(--pc-text)]"
+                className="flex h-28 w-28 shrink-0 items-center justify-center rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface-muted)] font-semibold tracking-tight text-4xl text-[var(--pc-text)]"
               >
                 {agent.avatarInitials}
               </div>
@@ -67,7 +67,7 @@ export default async function AgentDetailPage({
                 <span className="inline-block rounded-full bg-[var(--pc-surface-muted)] px-2.5 py-0.5 font-mono text-xs text-[var(--pc-text)]">
                   RERA: {agent.reraId}
                 </span>
-                <h1 className="mt-3 font-editorial text-4xl text-[var(--pc-text)]">{agent.name}</h1>
+                <h1 className="mt-3 font-semibold tracking-tight text-4xl text-[var(--pc-text)]">{agent.name}</h1>
                 <p className="text-sm font-medium text-[var(--pc-primary)]">
                   {agent.role} • {agent.city}
                 </p>
@@ -98,7 +98,7 @@ export default async function AgentDetailPage({
             </div>
 
             <section>
-              <h2 className="font-editorial text-3xl text-[var(--pc-text)]">
+              <h2 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">
                 Active Mandates &amp; Portfolio
               </h2>
               <div className="mt-5 grid gap-6 sm:grid-cols-2">

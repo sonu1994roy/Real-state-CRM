@@ -64,7 +64,7 @@ export default async function ProjectDetailPage({
               <p className="text-xs font-medium text-[var(--pc-primary)]">
                 {project.developer} • {project.towersCount} Towers • Possession {project.possessionDate}
               </p>
-              <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+              <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
                 {project.name}
               </h1>
               <p className="mt-1 text-sm text-[var(--pc-text-secondary)]">
@@ -95,7 +95,7 @@ export default async function ProjectDetailPage({
         <div className="mt-10 grid gap-10 lg:grid-cols-12">
           <div className="space-y-8 lg:col-span-8">
             <section>
-              <h2 className="font-editorial text-2xl">Architecture &amp; Development Brief</h2>
+              <h2 className="font-semibold tracking-tight text-2xl">Architecture &amp; Development Brief</h2>
               <p className="mt-3 text-base leading-relaxed text-[var(--pc-text-secondary)]">
                 {project.description}
               </p>
@@ -109,7 +109,7 @@ export default async function ProjectDetailPage({
             </section>
 
             <section className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-              <h2 className="font-editorial text-2xl">Unit Configurations &amp; Price Schedule</h2>
+              <h2 className="font-semibold tracking-tight text-2xl">Unit Configurations &amp; Price Schedule</h2>
               <div className="mt-4 divide-y divide-[var(--pc-border)]">
                 {project.unitTypes.map((u) => (
                   <div key={u.config} className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -128,7 +128,7 @@ export default async function ProjectDetailPage({
             </section>
 
             <section className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-              <h2 className="font-editorial text-2xl">Floor Plans</h2>
+              <h2 className="font-semibold tracking-tight text-2xl">Floor Plans</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {project.floorPlans.map((fp) => (
                   <div key={fp.title} className="overflow-hidden rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-bg)]">
@@ -144,7 +144,7 @@ export default async function ProjectDetailPage({
 
             <section className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-editorial text-2xl">Construction Milestones &amp; RERA Audit</h2>
+                <h2 className="font-semibold tracking-tight text-2xl">Construction Milestones &amp; RERA Audit</h2>
                 <Link href={`/brochure/${project.slug}`} className="text-xs font-medium text-[var(--pc-primary)] underline">
                   Request Stamped Brochure ({project.brochureCode})
                 </Link>

@@ -84,7 +84,7 @@ export function CompareView({ bundle }: { bundle: PublicPortalBundleDto }) {
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/properties/${item.slug}`}
-                      className="font-editorial text-xl font-normal text-[var(--pc-text)] hover:text-[var(--pc-primary)]"
+                      className="font-semibold tracking-tight text-xl font-normal text-[var(--pc-text)] hover:text-[var(--pc-primary)]"
                     >
                       {item.title}
                     </Link>
@@ -252,7 +252,7 @@ export function CustomerAuthView({ mode }: { mode: 'login' | 'register' | 'forgo
   if (mode === 'forgot' || mode === 'reset') {
     return (
       <div className="mx-auto max-w-md space-y-4 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-        <h1 className="font-editorial text-3xl text-[var(--pc-text)]">
+        <h1 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">
           {mode === 'forgot' ? 'Reset Password' : 'Set New Password'}
         </h1>
         <p className="text-xs text-[var(--pc-text-secondary)]">
@@ -323,7 +323,7 @@ export function CustomerAuthView({ mode }: { mode: 'login' | 'register' | 'forgo
 
   return (
     <div className="mx-auto max-w-md space-y-4 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6">
-      <h1 className="font-editorial text-3xl text-[var(--pc-text)]">
+      <h1 className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">
         {mode === 'login' ? 'Customer Portal Login' : 'Create Client Account'}
       </h1>
       <div className="flex rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-bg)] p-1 text-xs font-medium">
@@ -570,7 +570,7 @@ export function CustomerAccountView({
 
         {section === 'enquiries' ? (
           <div className="space-y-3 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-5">
-            <h2 className="font-editorial text-2xl">My Enquiries</h2>
+            <h2 className="font-semibold tracking-tight text-2xl">My Enquiries</h2>
             {account.enquiries.map((enq) => (
               <div key={enq.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pc-border)] pt-3 text-sm">
                 <div>
@@ -587,7 +587,7 @@ export function CustomerAccountView({
 
         {section === 'visits' ? (
           <div className="space-y-3 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-5">
-            <h2 className="font-editorial text-2xl">My Site Visits</h2>
+            <h2 className="font-semibold tracking-tight text-2xl">My Site Visits</h2>
             {account.visits.map((v) => (
               <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pc-border)] pt-3 text-sm">
                 <div>
@@ -636,7 +636,7 @@ export function CustomerAccountView({
 
         {section === 'searches' ? (
           <div className="space-y-4 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-5">
-            <h2 className="font-editorial text-2xl">Saved Searches &amp; Alerts</h2>
+            <h2 className="font-semibold tracking-tight text-2xl">Saved Searches &amp; Alerts</h2>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -693,7 +693,7 @@ export function CustomerAccountView({
 
         {section === 'documents' ? (
           <div className="space-y-3 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-5">
-            <h2 className="font-editorial text-2xl">Shared Agreements &amp; Receipts</h2>
+            <h2 className="font-semibold tracking-tight text-2xl">Shared Agreements &amp; Receipts</h2>
             {account.documents.map((doc) => (
               <div key={doc.id} className="flex items-center justify-between border-t border-[var(--pc-border)] pt-3 text-sm">
                 <div className="flex items-center gap-2.5">
@@ -719,7 +719,7 @@ export function CustomerAccountView({
 
         {section === 'payments' ? (
           <div className="space-y-3 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-5">
-            <h2 className="font-editorial text-2xl">Builder Payment Schedule &amp; Receipts</h2>
+            <h2 className="font-semibold tracking-tight text-2xl">Builder Payment Schedule &amp; Receipts</h2>
             {account.payments.map((pay) => (
               <div key={pay.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--pc-border)] pt-3 text-sm">
                 <div>
@@ -739,7 +739,7 @@ export function CustomerAccountView({
 
         {section === 'profile' ? (
           <div className="space-y-4 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-5">
-            <h2 className="font-editorial text-2xl">Profile &amp; DPDP Consent Controls</h2>
+            <h2 className="font-semibold tracking-tight text-2xl">Profile &amp; DPDP Consent Controls</h2>
             <label className="flex items-center justify-between rounded-[4px] border border-[var(--pc-border)] p-3 text-sm">
               <span>Receive WhatsApp Tour &amp; Cost Sheet Updates</span>
               <input

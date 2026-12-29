@@ -365,3 +365,58 @@ export class UaeSourceStateDto {
   @IsBoolean()
   active!: boolean;
 }
+
+export class UaeConversationMessageDto {
+  @ApiProperty()
+  @trim()
+  @IsString()
+  @Length(1, 2000)
+  body!: string;
+
+  @ApiPropertyOptional({ enum: ['whatsapp', 'email', 'internal'] })
+  @IsOptional()
+  @IsIn(['whatsapp', 'email', 'internal'])
+  channel?: 'whatsapp' | 'email' | 'internal';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  useTemplate?: boolean;
+}
+
+export class UaeConversationHandoffDto {
+  @ApiProperty({ enum: ['ai_active', 'human_handoff', 'closed'] })
+  @IsIn(['ai_active', 'human_handoff', 'closed'])
+  status!: 'ai_active' | 'human_handoff' | 'closed';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @trim()
+  @IsString()
+  @Length(2, 100)
+  assignedTo?: string;
+}
+
+export class UaeConnectorPullDto {
+  @ApiProperty({ enum: ['developer_feed', 'property_finder', 'bayut'] })
+  @IsIn(['developer_feed', 'property_finder', 'bayut'])
+  provider!: 'developer_feed' | 'property_finder' | 'bayut';
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @MaxLength(1500)
+  @IsUrl(HTTPS)
+  feedUrl?: string;
+
+  @ApiPropertyOptional({ type: [Object] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  items?: Record<string, unknown>[];
+}
+
+export class UaeExternalCrmSyncDto {
+  @ApiProperty({ enum: ['propspace', 'hubspot', 'webhook'] })
+  @IsIn(['propspace', 'hubspot', 'webhook'])
+  provider!: 'propspace' | 'hubspot' | 'webhook';
+}

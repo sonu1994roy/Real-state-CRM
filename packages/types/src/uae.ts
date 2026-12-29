@@ -173,3 +173,105 @@ export interface UaeInvestors extends UaePagination {
   rows: UaeInvestor[];
   stages: Partial<Record<UaeInvestorStage, number>>;
 }
+
+export interface UaeMatchedListing extends UaeCatalogueListing {
+  fitScore: number;
+  matchReasons: string[];
+}
+
+export interface UaeBuyerMatchResult {
+  buyerId: string;
+  aiScore: number;
+  intentSummary: string;
+  matches: UaeMatchedListing[];
+  suggestedReply: string;
+}
+
+export interface UaeConversationMessage {
+  id: string;
+  sender: 'buyer' | 'ai_agent' | 'adviser';
+  body: string;
+  channel: 'whatsapp' | 'email' | 'internal';
+  providerMessageId: string | null;
+  createdAt: string;
+}
+
+export interface UaeConversation {
+  id: string;
+  leadId: string | null;
+  phone: string;
+  customerName: string;
+  locale: UaeLocale;
+  channel: 'whatsapp' | 'web' | 'email';
+  status: 'ai_active' | 'human_handoff' | 'closed' | 'opted_out';
+  aiScore: number;
+  intentSummary: string | null;
+  assignedTo: string | null;
+  lastInboundAt: string | null;
+  windowExpiresAt: string | null;
+  windowOpen24h: boolean;
+  optedOutAt: string | null;
+  updatedAt: string;
+  messages: UaeConversationMessage[];
+}
+
+export interface UaeConversations extends UaePagination {
+  rows: UaeConversation[];
+  aiActiveCount: number;
+  handoffCount: number;
+  windowOpenCount: number;
+}
+
+export type UaeFeedProvider = 'developer_feed' | 'property_finder' | 'bayut';
+export type UaeExternalCrmProvider = 'propspace' | 'hubspot' | 'webhook';
+
+export interface UaeConnectorStatus {
+  code: string;
+  name: string;
+  category: 'inventory_feed' | 'crm_sync' | 'messaging' | 'compliance';
+  configured: boolean;
+  mode: 'live' | 'sandbox';
+  details: string;
+}
+
+export interface UaeConnectorRun {
+  id: string;
+  connectorCode: string;
+  direction: 'inbound_inventory' | 'outbound_crm';
+  status: 'success' | 'partial' | 'failed';
+  summary: string;
+  recordsCount: number;
+  triggeredBy: string;
+  createdAt: string;
+}
+
+export interface UaeConnectorsOverview {
+  connectors: UaeConnectorStatus[];
+  runs: UaeConnectorRun[];
+}
+
+export interface UaeInvestorMatchResult {
+  investorId: string;
+  score: number;
+  diligenceChecklist: string[];
+  matches: UaeMatchedListing[];
+}
+
+export interface UaeAnalyticsSummary {
+  publishedStockCount: number;
+  totalStockCount: number;
+  expiringPermitsSoonCount: number;
+  buyersTotal: number;
+  buyersHotCount: number;
+  buyersWarmCount: number;
+  buyersColdCount: number;
+  avgBuyerScore: number;
+  requestedViewingsCount: number;
+  scheduledViewingsCount: number;
+  investorOpportunitiesCount: number;
+  investorMandateTotalAed: number;
+  aiActiveConversationsCount: number;
+  humanHandoffConversationsCount: number;
+  openWhatsappWindowCount: number;
+  recentSyncRunsCount: number;
+}

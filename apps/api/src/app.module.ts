@@ -12,7 +12,26 @@ import { RolesModule } from './roles/roles.module';
 import { SalesController } from './sales/sales.controller';
 import { SubmissionsController } from './submissions/submissions.controller';
 import { UsersModule } from './users/users.module';
+import { AiAdminController, AiPublicController } from './ai/ai.controller';
+import { AiPlatformService } from './ai/ai.service';
+import {
+  PropertyMediaAdminController,
+  PropertyMediaPublicController,
+} from './properties/media.controller';
+import {
+  PropertiesCrudController,
+  StorageSettingsController,
+} from './properties/storage-and-listings.controller';
+import {
+  PropertyRequirementsController,
+  PublicRequirementsController,
+  RfpAdminController,
+  RfpPublicController,
+} from './rfp/rfp.controller';
+import { RfpService } from './rfp/rfp.service';
+import { UaeAgentService } from './uae/uae-agent.service';
 import { UaeBuyersService } from './uae/uae-buyers.service';
+import { UaeConnectorsService } from './uae/uae-connectors.service';
 import { UaeDiscoveryInterpreter } from './uae/uae-discovery';
 import { UaeInventoryService } from './uae/uae-inventory.service';
 import { UaeInvestorsService } from './uae/uae-investors.service';
@@ -41,8 +60,29 @@ import { UaePublicController, UaeWorkspaceController } from './uae/uae.controlle
     RentalsController,
     UaePublicController,
     UaeWorkspaceController,
+    RfpPublicController,
+    PublicRequirementsController,
+    RfpAdminController,
+    PropertyRequirementsController,
+    AiPublicController,
+    AiAdminController,
+    PropertyMediaPublicController,
+    PropertyMediaAdminController,
+    StorageSettingsController,
+    PropertiesCrudController,
   ],
-  providers: [UaeTenantService, UaeDiscoveryInterpreter, UaeInventoryService, UaeBuyersService, UaeInvestorsService, UaeMessagingService],
+  providers: [
+    UaeTenantService,
+    UaeDiscoveryInterpreter,
+    UaeInventoryService,
+    UaeBuyersService,
+    UaeInvestorsService,
+    UaeMessagingService,
+    UaeAgentService,
+    UaeConnectorsService,
+    RfpService,
+    AiPlatformService,
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
@@ -62,6 +102,9 @@ export class AppModule implements NestModule {
         'public/post-property',
         'public/uae/discovery',
         'public/uae/enquiries',
+        'public/uae/whatsapp/webhook',
+        'public/ai/discover',
+        'public/rfps/:slug/proposals',
       );
   }
 }

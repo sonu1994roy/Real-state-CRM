@@ -118,6 +118,39 @@ export class UaeDiscoveryInterpreter {
     return { brief, evidenceToVerify };
   }
 
+  async buyerAssistantReply(input: {
+    locale: 'en' | 'ar';
+    customerName: string;
+    query: string;
+    matches: Array<{ title: string; community: string; priceAed: number; transaction: string }>;
+  }): Promise<string | undefined> {
+    const matchLines = input.matches
+      .slice(0, 3)
+      .map((m, idx) => `${idx + 1}. ${m.title} (${m.community}) - AED ${m.priceAed.toLocaleString('en-AE')}`)
+      .join('; ');
+    const prompt = [
+      `Buyer first name: ${input.customerName}`,
+      `Language: ${input.locale === 'ar' ? 'Arabic' : 'English'}`,
+      `Buyer message: ${input.query}`,
+      `Approved matches: ${matchLines || 'None yet — ask community, bedrooms, and AED budget'}`,
+    ].join('\n');
+
+    const result = await this.extract(
+      prompt,
+      'dubai_buyer_reply',
+      [
+        'You are the Castle & Nest Dubai AI property concierge.',
+        'Respond politely in the requested Language in under 75 words.',
+        'Reference only the supplied Approved matches without inventing properties or prices.',
+        'Offer to arrange a Dubai viewing time if matches exist, or ask for community, bedrooms, and AED budget.',
+      ].join(' '),
+      { reply: { type: 'string' } },
+    );
+    const reply = result?.reply;
+    if (typeof reply !== 'string' || !reply.trim() || reply.length > 700) return undefined;
+    return reply.trim();
+  }
+
   private async extract(
     input: string,
     name: string,

@@ -22,9 +22,15 @@ export class UaeTenantService {
   }
 
   async staffTenantId(actor: AuthenticatedActor) {
-    const tenantId = await this.publicTenantId();
-    if (tenantId !== actor.tenantId) throw new ForbiddenException('Dubai workspace is unavailable');
-    return tenantId;
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: actor.tenantId },
+      select: { id: true, modulesJson: true },
+    });
+    const modules = tenant?.modulesJson as Record<string, boolean> | undefined;
+    if (!tenant || modules?.['module.uae'] === false) {
+      throw new ForbiddenException('Market intelligence module is not enabled for this tenant');
+    }
+    return tenant.id;
   }
 }
 

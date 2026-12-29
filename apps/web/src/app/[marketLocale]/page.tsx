@@ -1,15 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { UaeLanding } from '@/components/UaeLanding';
-import { uaeCopy, uaeLocalePaths } from '@/lib/uaeCopy';
+import type { PublicLocale } from '@propcrm/types';
+import { getPublicPortalBundle } from '@/lib/publicApi';
+import { PublicHomeView } from '@/components/PublicHomeView';
 
 type Props = {
   params: Promise<{ marketLocale: string }>;
-  searchParams: Promise<{ preview?: string }>;
 };
-const demo = process.env.NEXT_PUBLIC_UAE_DEMO === 'true';
 
-function localeFor(slug: string) {
+function localeFor(slug: string): PublicLocale {
   if (slug === 'en-ae') return 'en';
   if (slug === 'ar-ae') return 'ar';
   notFound();
@@ -19,27 +18,20 @@ export function generateStaticParams() {
   return [{ marketLocale: 'en-ae' }, { marketLocale: 'ar-ae' }];
 }
 
-export const dynamicParams = false;
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const locale = localeFor((await params).marketLocale);
-  const copy = uaeCopy[locale];
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const bundle = await getPublicPortalBundle();
   return {
-    title: copy.title + ' | ' + copy.brand,
-    description: copy.introduction,
-    ...(siteUrl && {
-      metadataBase: new URL(siteUrl),
-      alternates: {
-        canonical: uaeLocalePaths[locale],
-        languages: { 'en-AE': '/en-ae', 'ar-AE': '/ar-ae', 'x-default': '/en-ae' },
-      },
-    }),
-    ...(demo && { robots: { index: false, follow: false } }),
+    title:
+      locale === 'ar'
+        ? `${bundle.siteName} | عقارات دبي الذكية`
+        : `${bundle.siteName} | Dubai & Global Architectural Real Estate`,
+    description: bundle.seo.description,
   };
 }
 
-export default async function UaeMarketPage({ params, searchParams }: Props) {
-  const localPreview = process.env.NODE_ENV === 'development' && (await searchParams).preview === '1';
-  return <UaeLanding locale={localeFor((await params).marketLocale)} demo={demo || localPreview} />;
+export default async function UaeMarketPage({ params }: Props) {
+  const locale = localeFor((await params).marketLocale);
+  const bundle = await getPublicPortalBundle();
+  return <PublicHomeView bundle={bundle} initialLocale={locale} />;
 }

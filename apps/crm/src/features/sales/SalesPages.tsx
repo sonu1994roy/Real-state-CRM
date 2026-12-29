@@ -99,7 +99,6 @@ export function BookingsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Sales Bookings"
-        subtitle="Atomic unit locks, discount approval tiers, token receipts, and cancellation inventory return."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
             New Booking
@@ -358,7 +357,6 @@ export function CollectionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Collections & Payment Ledger"
-        subtitle="Milestone payment schedules, purpose-scoped receipts (SALE_TOKEN, SALE_INSTALMENT), and verified transaction ledger."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -653,7 +651,6 @@ export function CostSheetsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Cost Sheets"
-        subtitle="Base price, floor rise, PLC, GST, and immutable booking snapshots."
         actions={
           <Button size="lg" leftIcon={<FileSpreadsheet className="h-4 w-4" />} onClick={() => setOpen(true)}>
             Generate Cost Sheet
@@ -784,7 +781,6 @@ export function RefundsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Cancellations & Refunds"
-        subtitle="Deduction policies, multi-step approval chain, and unit return to inventory."
         actions={<Button size="lg" onClick={() => setCreateOpen(true)}>Initiate Refund</Button>}
       />
 
@@ -915,7 +911,6 @@ export function HandoverPage() {
     <div className="space-y-4">
       <PageHeader
         title="Possession & Handover"
-        subtitle="Snag clearance, final dues verification, and possession letters."
         actions={
           <Button
             size="lg"
@@ -989,7 +984,6 @@ export function SupportPage() {
     <div className="space-y-4">
       <PageHeader
         title="Post-Sales Support Tickets"
-        subtitle="Customer complaints, facility defects, and document requests with SLA timers."
         actions={
           <Button size="lg" leftIcon={<LifeBuoy className="h-4 w-4" />} onClick={() => setOpen(true)}>
             Create Ticket

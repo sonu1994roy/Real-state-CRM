@@ -1,16 +1,18 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { formatINR } from '@propcrm/ui';
+import { formatMoney } from '@propcrm/ui';
 
 export interface EmiCalculatorProps {
   priceMinor: number;
+  currency?: string;
   isPerMonth: boolean;
   propertyTitle: string;
 }
 
 export function EmiCalculator({
   priceMinor,
+  currency = 'AED',
   isPerMonth,
   propertyTitle,
 }: EmiCalculatorProps) {
@@ -74,7 +76,7 @@ export function EmiCalculator({
         className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-6"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--pc-border)] pb-4">
-          <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+          <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
             Lease &amp; Security Deposit Estimator
           </h2>
           <span className="text-xs text-[var(--pc-text-muted)]">
@@ -108,11 +110,11 @@ export function EmiCalculator({
           <div className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-bg)] p-4">
             <p className="text-xs text-[var(--pc-text-secondary)]">Refundable Deposit</p>
             <p className="mt-1 tabular-nums text-2xl font-semibold text-[var(--pc-text)]">
-              {formatINR(calculation.depositMinor, { style: 'full' })}
+              {formatMoney(calculation.depositMinor, currency, { style: 'full' })}
             </p>
             <p className="mt-1 tabular-nums text-xs text-[var(--pc-text-muted)]">
               Annual rent commitment:{' '}
-              {formatINR(calculation.annualRentMinor, { style: 'full' })}
+              {formatMoney(calculation.annualRentMinor, currency, { style: 'full' })}
             </p>
           </div>
         </div>
@@ -127,7 +129,7 @@ export function EmiCalculator({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--pc-border)] pb-4">
         <div>
-          <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+          <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
             Mortgage &amp; EMI Estimator
           </h2>
           <p className="mt-0.5 text-xs text-[var(--pc-text-secondary)]">
@@ -135,7 +137,7 @@ export function EmiCalculator({
           </p>
         </div>
         <span className="tabular-nums text-xs font-medium text-[var(--pc-text)]">
-          Base Price: {formatINR(priceMinor, { style: 'compact' })}
+          Base Price: {formatMoney(priceMinor, currency, { style: 'compact' })}
         </span>
       </div>
 
@@ -148,7 +150,7 @@ export function EmiCalculator({
             >
               <span>Down Payment</span>
               <span className="tabular-nums text-[var(--pc-text)]">
-                {downPaymentPct}% ({formatINR(calculation.downPaymentMinor, { style: 'compact' })})
+                {downPaymentPct}% ({formatMoney(calculation.downPaymentMinor, currency, { style: 'compact' })})
               </span>
             </label>
             <input
@@ -213,7 +215,7 @@ export function EmiCalculator({
               data-testid="emi-monthly-output"
               className="mt-1 tabular-nums text-3xl font-semibold tracking-tight text-[var(--pc-primary)]"
             >
-              {formatINR(calculation.monthlyEmiMinor, { style: 'full', perMonth: true })}
+              {formatMoney(calculation.monthlyEmiMinor, currency, { style: 'full', perMonth: true })}
             </p>
           </div>
 
@@ -229,13 +231,13 @@ export function EmiCalculator({
               <div>
                 <dt className="text-[var(--pc-text-muted)]">Loan Principal</dt>
                 <dd className="mt-0.5 tabular-nums font-semibold text-[var(--pc-text)]">
-                  {formatINR(calculation.principalMinor, { style: 'compact' })}
+                  {formatMoney(calculation.principalMinor, currency, { style: 'compact' })}
                 </dd>
               </div>
               <div>
                 <dt className="text-[var(--pc-text-muted)]">Total Interest</dt>
                 <dd className="mt-0.5 tabular-nums font-semibold text-[var(--pc-text)]">
-                  {formatINR(calculation.totalInterestMinor, { style: 'compact' })}
+                  {formatMoney(calculation.totalInterestMinor, currency, { style: 'compact' })}
                 </dd>
               </div>
             </dl>

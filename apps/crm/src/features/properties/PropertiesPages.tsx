@@ -18,11 +18,14 @@ import {
   Modal,
   PUBLISH_STATUS_META,
   PageHeader,
+  Select,
   SkeletonCard,
   TruncatedTextCell,
   formatMinorMoney,
+  formatMoney,
   useToast,
 } from '@propcrm/ui';
+import { PropertyMediaPanel } from './PropertyMediaPanel';
 import type {
   MandateRecord,
   OwnerRecord,
@@ -41,6 +44,23 @@ export function ListingsPage() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [viewItem, setViewItem] = useState<PropertyListingRecord | null>(null);
+  const [editItem, setEditItem] = useState<PropertyListingRecord | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editTx, setEditTx] = useState<'Sale' | 'Rent'>('Sale');
+  const [editPriceMajor, setEditPriceMajor] = useState('0');
+  const [editMandate, setEditMandate] = useState<'active' | 'expired' | 'not_required'>('active');
+  const [editPublish, setEditPublish] = useState<'draft' | 'approved' | 'published'>('draft');
+
+  const openEdit = (l: PropertyListingRecord) => {
+    setEditItem(l);
+    setEditTitle(l.title);
+    setEditTx(l.transaction === 'Rent' ? 'Rent' : 'Sale');
+    setEditPriceMajor(String(Math.round(l.priceMinor / 100)));
+    setEditMandate(l.mandateStatus);
+    setEditPublish(
+      l.publishStatus === 'published' || l.publishStatus === 'approved' ? l.publishStatus : 'draft',
+    );
+  };
 
   const query = useQuery({ queryKey: ['listings'], queryFn: () => apiClient.getListings() });
 
@@ -82,7 +102,6 @@ export function ListingsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Property Inventory & Listings"
-        subtitle="Unified master across builder units, resale, rental, commercial, and land. Resale/rental require an active mandate to publish."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate('/properties/listings/new')}>
             Add Listing
@@ -118,6 +137,7 @@ export function ListingsPage() {
         onRowClick={(l) => setViewItem(l)}
         rowActions={{
           view: (l) => setViewItem(l),
+          edit: (l) => openEdit(l),
           extra: [
             {
               label: 'Toggle Publish',
@@ -148,7 +168,9 @@ export function ListingsPage() {
             sortable: true,
             sortValue: (l) => l.priceMinor,
             render: (l) => (
-              <span className="font-semibold tabular-nums">{formatMinorMoney(l.priceMinor, 'INR')}</span>
+              <span className="font-semibold tabular-nums">
+                {formatMoney(l.priceMinor, l.currency ?? 'AED', { style: 'compact' })}
+              </span>
             ),
           },
           {
@@ -183,6 +205,7 @@ export function ListingsPage() {
       <Drawer
         open={Boolean(viewItem)}
         onClose={() => setViewItem(null)}
+        size="lg"
         title={viewItem?.title ?? 'Property Listing'}
         description={viewItem ? `${viewItem.locality}, ${viewItem.city} · ${viewItem.configuration}` : undefined}
         footer={
@@ -209,7 +232,9 @@ export function ListingsPage() {
             <div className="grid grid-cols-2 gap-3 rounded-[var(--pc-radius-card)] border border-[var(--pc-border)] p-4">
               <div>
                 <p className="text-[12px] text-[var(--pc-text-muted)]">Price / Rent</p>
-                <p className="font-semibold tabular-nums">{formatMinorMoney(viewItem.priceMinor, 'INR')}</p>
+                <p className="font-semibold tabular-nums">
+                  {formatMoney(viewItem.priceMinor, viewItem.currency ?? 'AED')}
+                </p>
               </div>
               <div>
                 <p className="text-[12px] text-[var(--pc-text-muted)]">Carpet / Plot Area</p>
@@ -220,13 +245,110 @@ export function ListingsPage() {
                 <p className="font-medium">{viewItem.ownerName}</p>
               </div>
               <div>
-                <p className="text-[12px] text-[var(--pc-text-muted)]">Mandate Status</p>
-                <p className="font-medium capitalize">{viewItem.mandateStatus.replace('_', ' ')}</p>
+                <p className="text-[12px] text-[var(--pc-text-muted)]">Mandate & Source</p>
+                <p className="font-medium capitalize">
+                  {viewItem.mandateStatus.replace('_', ' ')} · {viewItem.marketSource ?? 'direct'}
+                </p>
               </div>
             </div>
+            <PropertyMediaPanel
+              propertyId={viewItem.id}
+              currency={viewItem.currency ?? 'AED'}
+              currentPriceMinor={viewItem.priceMinor}
+            />
           </div>
         ) : null}
       </Drawer>
+
+      <Modal
+        open={Boolean(editItem)}
+        onClose={() => setEditItem(null)}
+        title="Edit Sell / Rent Listing"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setEditItem(null)}>
+              Cancel
+            </Button>
+            <Button
+              size="lg"
+              onClick={async () => {
+                if (!editItem) return;
+                if (
+                  editPublish === 'published' &&
+                  (editItem.type === 'resale' || editItem.type === 'rental') &&
+                  editMandate !== 'active'
+                ) {
+                  pushToast({
+                    title: 'Active Owner Mandate required before publishing resale or rental listings',
+                    tone: 'error',
+                  });
+                  return;
+                }
+                await apiClient.updateListing(editItem.id, {
+                  title: editTitle.trim(),
+                  transaction: editTx,
+                  priceMinor: Math.round((Number(editPriceMajor) || 1000) * 100),
+                  mandateStatus: editMandate,
+                  publishStatus: editPublish,
+                });
+                await queryClient.invalidateQueries({ queryKey: ['listings'] });
+                pushToast({ title: 'Property listing updated', tone: 'success' });
+                setEditItem(null);
+              }}
+            >
+              Save Changes
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <FormField label="Headline" htmlFor="ed-title">
+            <Input id="ed-title" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
+          </FormField>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="Purpose (Sell / Rent)" htmlFor="ed-tx">
+              <Select
+                id="ed-tx"
+                value={editTx}
+                onChange={(e) => setEditTx(e.target.value as 'Sale' | 'Rent')}
+              >
+                <option value="Sale">Sale</option>
+                <option value="Rent">Rent</option>
+              </Select>
+            </FormField>
+            <FormField label={`Price / Rent (${editItem?.currency ?? 'AED'})`} htmlFor="ed-price">
+              <Input
+                id="ed-price"
+                type="number"
+                value={editPriceMajor}
+                onChange={(e) => setEditPriceMajor(e.target.value)}
+              />
+            </FormField>
+            <FormField label="Mandate Status" htmlFor="ed-mnd">
+              <Select
+                id="ed-mnd"
+                value={editMandate}
+                onChange={(e) => setEditMandate(e.target.value as typeof editMandate)}
+              >
+                <option value="active">Active</option>
+                <option value="expired">Expired</option>
+                <option value="not_required">Not Required</option>
+              </Select>
+            </FormField>
+            <FormField label="Publish Status" htmlFor="ed-pub">
+              <Select
+                id="ed-pub"
+                value={editPublish}
+                onChange={(e) => setEditPublish(e.target.value as typeof editPublish)}
+              >
+                <option value="draft">Draft</option>
+                <option value="approved">Approved</option>
+                <option value="published">Published</option>
+              </Select>
+            </FormField>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -244,7 +366,6 @@ export function OwnersPage() {
     <div className="space-y-4">
       <PageHeader
         title="Property Owners"
-        subtitle="Sellers and landlords linked to unified Contacts and signed Mandates."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
             Add Owner
@@ -335,7 +456,6 @@ export function MandatesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Owner Mandates"
-        subtitle="Resale and rental listings require an active mandate before website publication."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
             Create Mandate
@@ -463,7 +583,6 @@ export function ProjectsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Builder Projects"
-        subtitle="Active RERA-registered projects with towers, possession dates, and starting prices."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
             Create Project
@@ -624,7 +743,6 @@ export function InventoryPage() {
     <div className="space-y-4">
       <PageHeader
         title="Tower & Unit Inventory Stack"
-        subtitle="Apex Horizon Towers · Tower B live stack grid with atomic 48h hold lock & release."
         actions={
           <Button
             size="lg"
@@ -807,7 +925,6 @@ export function VerificationPage() {
     <div className="space-y-4">
       <PageHeader
         title="Verification & Availability Checks"
-        subtitle="Field inspection checklist and periodic owner availability confirmations."
         actions={
           <Button
             size="lg"

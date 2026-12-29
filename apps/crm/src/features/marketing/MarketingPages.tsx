@@ -43,7 +43,6 @@ export function CampaignsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Campaigns & Ad ROI Tracker"
-        subtitle="Spend vs leads vs site visits vs bookings across Meta, Google, Portals, and Expo QR."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setOpen(true)}>
             New Campaign
@@ -167,7 +166,6 @@ export function SourcesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Lead Sources & Parsers"
-        subtitle="Portal connectors, webhook ingestion health, and dedupe rates."
         actions={
           <Button
             size="lg"
@@ -208,7 +206,6 @@ export function AutomationsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Follow-Up Automation Sequences"
-        subtitle="Multi-step WhatsApp/Email/Task sequences that stop automatically when a buyer replies."
         actions={
           <Button
             size="lg"
@@ -289,7 +286,6 @@ export function TemplatesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Message Templates"
-        subtitle="Meta-approved WhatsApp, SMS, and Email templates with variable placeholders."
         actions={<Button size="lg" onClick={() => setOpen(true)}>Create Template</Button>}
       />
 

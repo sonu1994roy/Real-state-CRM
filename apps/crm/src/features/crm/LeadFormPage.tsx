@@ -143,7 +143,6 @@ export function LeadFormPage() {
           </div>
         }
         title={existing ? `Edit Lead — ${existing.name}` : 'New Lead Multi-Step Intake'}
-        subtitle="Structured capture with attribution, budget qualification, advisor routing, and DPDP consent."
         actions={
           <Button
             variant="outline"

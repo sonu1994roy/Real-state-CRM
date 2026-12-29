@@ -46,9 +46,17 @@ export interface PropertyListingRecord {
   configuration: string;
   areaSqFt: number;
   priceMinor: number;
+  currency?: string;
+  isOffPlan?: boolean;
+  marketSource?: 'direct' | 'developer' | 'secondary' | 'provider';
   mandateStatus: 'active' | 'expired' | 'not_required';
   verified: boolean;
   reraNumber?: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  furnishing?: string;
+  depositMonths?: number;
+  status?: InventoryStatus;
   publishStatus: PublishStatus;
   ownerName: string;
   lastCheckedAt: string;
@@ -187,11 +195,15 @@ export const MOCK_UNITS: UnitRecord[] = [
 ];
 
 export const MOCK_LISTINGS: PropertyListingRecord[] = [
-  { id: 'LST-01', title: 'Indiranagar 100ft Road Corner 3 BHK', type: 'resale', transaction: 'Sale', city: 'Bengaluru', locality: 'Indiranagar', configuration: '3 BHK', areaSqFt: 1890, priceMinor: 2250000000, mandateStatus: 'active', verified: true, publishStatus: 'published', ownerName: 'Dr. Arvind Ghosh', lastCheckedAt: '2026-12-12' },
-  { id: 'LST-02', title: 'Apex Horizon Towers — Unit B-1201', type: 'builder_unit', transaction: 'Sale', city: 'Bengaluru', locality: 'Whitefield', configuration: '3 BHK', areaSqFt: 1780, priceMinor: 1820000000, mandateStatus: 'not_required', verified: true, reraNumber: 'PRM/KA/RERA/1251/446/PR/202501', publishStatus: 'published', ownerName: 'Apex Horizon Developers', lastCheckedAt: '2026-12-15' },
-  { id: 'LST-03', title: 'Park Street Executive Furnished Suite', type: 'rental', transaction: 'Rent', city: 'Kolkata', locality: 'Park Street', configuration: '2 BHK', areaSqFt: 1240, priceMinor: 6500000, mandateStatus: 'active', verified: true, publishStatus: 'published', ownerName: 'Dr. Arvind Ghosh', lastCheckedAt: '2026-12-10' },
-  { id: 'LST-04', title: 'BKC Trade Plaza Grade-A Office Floor', type: 'commercial', transaction: 'Lease', city: 'Mumbai', locality: 'BKC', configuration: '2,400 sq.ft.', areaSqFt: 2400, priceMinor: 48000000, mandateStatus: 'active', verified: true, publishStatus: 'published', ownerName: 'MetroPrime Commercial Desk', lastCheckedAt: '2026-12-11' },
-  { id: 'LST-05', title: 'Koramangala 4th Block Independent Villa', type: 'resale', transaction: 'Sale', city: 'Bengaluru', locality: 'Koramangala', configuration: '4 BHK', areaSqFt: 3200, priceMinor: 4950000000, mandateStatus: 'expired', verified: false, publishStatus: 'draft', ownerName: 'Sneha Kapoor', lastCheckedAt: '2026-11-18' },
+  { id: 'LST-DXB-01', title: 'Marina Promenade 2BR Waterfront Residence', type: 'resale', transaction: 'Sale', city: 'Dubai', locality: 'Dubai Marina', configuration: '2 BHK', areaSqFt: 1420, priceMinor: 215000000, currency: 'AED', isOffPlan: false, marketSource: 'secondary', mandateStatus: 'active', verified: true, reraNumber: 'Trakheesi #71190442', publishStatus: 'published', ownerName: 'The Castle & Nest Properties LLC', lastCheckedAt: '2026-12-20' },
+  { id: 'LST-DXB-02', title: 'Boulevard Point 3BR Burj View Sky Suite', type: 'builder_unit', transaction: 'Sale', city: 'Dubai', locality: 'Downtown Dubai', configuration: '3 BHK', areaSqFt: 2240, priceMinor: 495000000, currency: 'AED', isOffPlan: false, marketSource: 'developer', mandateStatus: 'not_required', verified: true, reraNumber: 'Trakheesi #71190811', publishStatus: 'published', ownerName: 'Emaar Authorised Desk', lastCheckedAt: '2026-12-20' },
+  { id: 'LST-DXB-03', title: 'Dubai Hills Golfside Off-Plan Townhouse', type: 'builder_unit', transaction: 'Sale', city: 'Dubai', locality: 'Dubai Hills Estate', configuration: '4 BHK', areaSqFt: 2860, priceMinor: 385000000, currency: 'AED', isOffPlan: true, marketSource: 'developer', mandateStatus: 'not_required', verified: true, reraNumber: 'Trakheesi #71190903', publishStatus: 'published', ownerName: 'The Castle & Nest Properties LLC', lastCheckedAt: '2026-12-20' },
+  { id: 'LST-DXB-04', title: 'Business Bay Canal Executive Floor (Yearly)', type: 'commercial', transaction: 'Lease', city: 'Dubai', locality: 'Business Bay', configuration: '3,100 sq.ft.', areaSqFt: 3100, priceMinor: 42000000, currency: 'AED', isOffPlan: false, marketSource: 'provider', mandateStatus: 'active', verified: true, reraNumber: 'Trakheesi #71191025', publishStatus: 'published', ownerName: 'Property Finder Sync', lastCheckedAt: '2026-12-19' },
+  { id: 'LST-01', title: 'Indiranagar 100ft Road Corner 3 BHK', type: 'resale', transaction: 'Sale', city: 'Bengaluru', locality: 'Indiranagar', configuration: '3 BHK', areaSqFt: 1890, priceMinor: 2250000000, currency: 'INR', marketSource: 'secondary', mandateStatus: 'active', verified: true, publishStatus: 'published', ownerName: 'Dr. Arvind Ghosh', lastCheckedAt: '2026-12-12' },
+  { id: 'LST-02', title: 'Apex Horizon Towers — Unit B-1201', type: 'builder_unit', transaction: 'Sale', city: 'Bengaluru', locality: 'Whitefield', configuration: '3 BHK', areaSqFt: 1780, priceMinor: 1820000000, currency: 'INR', marketSource: 'developer', mandateStatus: 'not_required', verified: true, reraNumber: 'PRM/KA/RERA/1251/446/PR/202501', publishStatus: 'published', ownerName: 'Apex Horizon Developers', lastCheckedAt: '2026-12-15' },
+  { id: 'LST-03', title: 'Park Street Executive Furnished Suite', type: 'rental', transaction: 'Rent', city: 'Kolkata', locality: 'Park Street', configuration: '2 BHK', areaSqFt: 1240, priceMinor: 6500000, currency: 'INR', marketSource: 'direct', mandateStatus: 'active', verified: true, publishStatus: 'published', ownerName: 'Dr. Arvind Ghosh', lastCheckedAt: '2026-12-10' },
+  { id: 'LST-04', title: 'BKC Trade Plaza Grade-A Office Floor', type: 'commercial', transaction: 'Lease', city: 'Mumbai', locality: 'BKC', configuration: '2,400 sq.ft.', areaSqFt: 2400, priceMinor: 48000000, currency: 'INR', marketSource: 'provider', mandateStatus: 'active', verified: true, publishStatus: 'published', ownerName: 'MetroPrime Commercial Desk', lastCheckedAt: '2026-12-11' },
+  { id: 'LST-05', title: 'Koramangala 4th Block Independent Villa', type: 'resale', transaction: 'Sale', city: 'Bengaluru', locality: 'Koramangala', configuration: '4 BHK', areaSqFt: 3200, priceMinor: 4950000000, currency: 'INR', marketSource: 'secondary', mandateStatus: 'expired', verified: false, publishStatus: 'draft', ownerName: 'Sneha Kapoor', lastCheckedAt: '2026-11-18' },
 ];
 
 export const MOCK_OWNERS: OwnerRecord[] = [

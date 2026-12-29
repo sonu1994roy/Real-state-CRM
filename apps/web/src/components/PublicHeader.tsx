@@ -21,7 +21,7 @@ export function PublicHeader({ siteName, tagline, menus }: PublicHeaderProps) {
           href="/"
           className="flex min-w-0 items-baseline gap-2.5 rounded-[var(--pc-radius-input)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--pc-bg)]"
         >
-          <span className="truncate font-editorial text-xl font-normal tracking-wide text-[var(--pc-text)] sm:text-2xl">
+          <span className="truncate font-semibold tracking-tight text-xl font-normal tracking-wide text-[var(--pc-text)] sm:text-2xl">
             {siteName}
           </span>
           <span className="hidden truncate border-l border-[var(--pc-border-strong)] pl-2.5 text-xs text-[var(--pc-text-secondary)] xl:inline">
@@ -42,6 +42,12 @@ export function PublicHeader({ siteName, tagline, menus }: PublicHeaderProps) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <Link
+            href="/en-ae"
+            className="hidden h-9 shrink-0 whitespace-nowrap items-center rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-3 text-xs font-semibold text-[var(--pc-text)] transition-colors hover:bg-[var(--pc-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)] md:inline-flex"
+          >
+            Dubai (UAE)
+          </Link>
           <Link
             href="/#listings"
             className="hidden h-9 shrink-0 whitespace-nowrap items-center rounded-[var(--pc-radius-input)] bg-[var(--pc-primary)] px-4 text-sm font-medium text-[var(--pc-primary-fg)] transition-colors hover:bg-[var(--pc-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--pc-bg)] lg:inline-flex"
@@ -78,6 +84,13 @@ export function PublicHeader({ siteName, tagline, menus }: PublicHeaderProps) {
                 {item.label}
               </Link>
             ))}
+            <Link
+              href="/en-ae"
+              onClick={() => setMobileOpen(false)}
+              className="mt-1 rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] px-3 py-2 text-sm font-semibold text-[var(--pc-primary)] hover:bg-[var(--pc-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)]"
+            >
+              Dubai (UAE) Portal
+            </Link>
           </nav>
         </div>
       ) : null}

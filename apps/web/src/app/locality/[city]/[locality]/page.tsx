@@ -58,7 +58,7 @@ export default async function LocalityPage({
           <p className="text-xs font-medium text-[var(--pc-primary)]">Micro-Market Dossier</p>
           <div className="mt-2 flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
-              <h1 className="font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+              <h1 className="font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
                 {locObj.name}, {cityObj.name}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--pc-text-secondary)]">

@@ -101,7 +101,7 @@ export function PostPropertyFormView({ bundle }: { bundle: PublicPortalBundleDto
         <div className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <div>
-            <h2 className="font-editorial text-2xl">Listing Submitted for Verification</h2>
+            <h2 className="font-semibold tracking-tight text-2xl">Listing Submitted for Verification</h2>
             <p className="mt-1">{result.message}</p>
             <p className="mt-2 font-mono text-xs font-semibold">
               Tracking Code: {result.trackingCode ?? result.referenceId} • Queue ID: {result.submissionId ?? result.listingId}
@@ -510,8 +510,8 @@ export function PostPropertyFormView({ bundle }: { bundle: PublicPortalBundleDto
 
       {/* Owner Contact & OTP Verification */}
       <div className="space-y-4 rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-bg)] p-4">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="min-w-0">
             <label htmlFor="pp-owner" className="block text-xs font-medium text-[var(--pc-text-secondary)]">
               Owner / Contact Name
             </label>
@@ -519,22 +519,22 @@ export function PostPropertyFormView({ bundle }: { bundle: PublicPortalBundleDto
               id="pp-owner"
               type="text"
               {...register('ownerName')}
-              className="mt-1.5 h-9 w-full rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-3 text-sm"
+              className="mt-1.5 h-9 w-full min-w-0 rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-3 text-sm"
             />
             {errors.ownerName ? <p className="mt-1 text-xs text-[var(--pc-danger)]">{errors.ownerName.message}</p> : null}
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label htmlFor="pp-phone" className="block text-xs font-medium text-[var(--pc-text-secondary)]">
               Phone / WhatsApp
             </label>
-            <div className="mt-1.5 flex gap-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
               <input
                 id="pp-phone"
                 type="tel"
                 placeholder="+91 98201 00000"
                 {...register('phone')}
-                className="h-9 flex-1 rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-3 text-sm"
+                className="h-9 min-w-0 flex-1 rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-3 text-sm"
               />
               <Button
                 type="button"
@@ -556,7 +556,7 @@ export function PostPropertyFormView({ bundle }: { bundle: PublicPortalBundleDto
             {errors.phone ? <p className="mt-1 text-xs text-[var(--pc-danger)]">{errors.phone.message}</p> : null}
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label htmlFor="pp-rera" className="block text-xs font-medium text-[var(--pc-text-secondary)]">
               RERA / Mandate Ref (Optional)
             </label>
@@ -564,7 +564,7 @@ export function PostPropertyFormView({ bundle }: { bundle: PublicPortalBundleDto
               id="pp-rera"
               type="text"
               {...register('reraOrMandateRef')}
-              className="mt-1.5 h-9 w-full rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-3 text-sm"
+              className="mt-1.5 h-9 w-full min-w-0 rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-3 text-sm"
             />
           </div>
         </div>
@@ -977,7 +977,7 @@ export function BrochureGateView({ project }: { project: PublicProjectDto }) {
           </div>
 
           <div className="rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-bg)] p-4">
-            <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+            <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
               {project.name} — RERA &amp; Floor Plan Summary ({project.brochureCode})
             </h2>
             <p className="mt-1 text-xs text-[var(--pc-text-secondary)]">
@@ -1016,7 +1016,7 @@ export function BrochureGateView({ project }: { project: PublicProjectDto }) {
           noValidate
           className="space-y-4"
         >
-          <h2 className="font-editorial text-2xl text-[var(--pc-text)]">
+          <h2 className="font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
             Access {project.name} Brochure &amp; Floor Plans
           </h2>
           <p className="text-xs text-[var(--pc-text-secondary)]">

@@ -7,7 +7,9 @@ import {
 import type { InvestorOpportunity } from '@prisma/client';
 import type { AuthenticatedActor } from '../common/guards/rbac.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { UaeDiscoveryInterpreter } from './uae-discovery';
+import { scoreAndMatchStock } from './uae-agent.service';
+import { parseBuyerPreferences, UaeDiscoveryInterpreter } from './uae-discovery';
+import { listableStock } from './uae-inventory.service';
 import type { UaeInvestorDto, UaeInvestorUpdateDto } from './uae.dto';
 import { UaeTenantService, uaeTransaction } from './uae-tenant.service';
 
@@ -123,5 +125,56 @@ export class UaeInvestorsService {
       });
       return presentation(result);
     });
+  }
+
+  async enrichAndMatch(actor: AuthenticatedActor, investorId: string) {
+    const tenantId = await this.tenant.staffTenantId(actor);
+    const row = await this.prisma.investorOpportunity.findFirst({
+      where: { id: investorId, tenantId },
+    });
+    if (!row) throw new NotFoundException('Investor opportunity not found');
+
+    const stock = await this.prisma.propertyListing.findMany({
+      where: { ...listableStock(tenantId), transaction: 'Buy' },
+      orderBy: [{ isFeatured: 'desc' }, { updatedAt: 'desc' }],
+      take: 60,
+    });
+    const communities = Array.from(
+      new Set(stock.flatMap((s) => (s.localityAr ? [s.locality, s.localityAr] : [s.locality]))),
+    );
+    const inferred = parseBuyerPreferences(row.mandate, communities);
+    const budgetAed = row.budgetMinor ? Math.round(Number(row.budgetMinor) / 100) : inferred.maxPriceAed;
+    const matches = scoreAndMatchStock(stock, {
+      ...inferred,
+      transaction: 'buy',
+      ...(budgetAed ? { maxPriceAed: budgetAed } : {}),
+    });
+
+    const checklist: string[] = [
+      row.evidenceUrl ? 'Verified organisational evidence URL recorded' : 'Add approved source evidence URL',
+      budgetAed ? `AED ${budgetAed.toLocaleString('en-AE')} capital envelope confirmed` : 'Confirm AED deployment budget',
+      row.horizonMonths ? `${row.horizonMonths}-month hold horizon documented` : 'Confirm target exit horizon (months)',
+      matches.length > 0
+        ? `${matches.length} DLD-verified sale opportunities matched (${matches[0]?.title})`
+        : 'Source matching DLD-verified sale inventory',
+    ];
+
+    const enrichedScore = Math.min(100, Math.max(row.score, 40 + (matches.length > 0 ? 25 : 0) + (budgetAed ? 15 : 0)));
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId,
+        actor: actor.email,
+        action: 'UAE_INVESTOR_AI_MATCH',
+        entity: `Investor:${row.id}`,
+        details: `Matched ${matches.length} assets against mandate for ${row.investorName}`,
+      },
+    });
+
+    return {
+      investorId: row.id,
+      score: enrichedScore,
+      diligenceChecklist: checklist,
+      matches: matches.slice(0, 3),
+    };
   }
 }

@@ -26,16 +26,75 @@ export interface BreadcrumbItem {
 export interface PortalShellProps {
   bundle: PublicPortalBundleDto;
   breadcrumbs?: BreadcrumbItem[];
+  initialLocale?: PublicLocale;
   children: ReactNode;
 }
 
 const COOKIE_KEY = 'propcrm_cookie_prefs_v1';
 
+const NAV_TRANSLATIONS: Record<PublicLocale, Record<string, string>> = {
+  en: {
+    Buy: 'Buy',
+    Rent: 'Rent',
+    'Off-Plan': 'Off-Plan',
+    Commercial: 'Commercial',
+    Investments: 'Investments',
+    'RFP & Partners': 'RFP & Partners',
+    Services: 'Services',
+    'Corporate Services': 'Corporate Services',
+    'Submit Requirement': 'Submit Requirement',
+    Account: 'Account',
+    Login: 'Login',
+    'Dubai (UAE)': 'Dubai (UAE)',
+    Home: 'Home',
+  },
+  ar: {
+    Buy: 'شراء',
+    Rent: 'إيجار',
+    'Off-Plan': 'قيد الإنشاء',
+    Commercial: 'تجاري',
+    Investments: 'استثمارات',
+    'RFP & Partners': 'المناقصات',
+    Services: 'الخدمات',
+    Account: 'الحساب',
+    Login: 'دخول',
+    'Dubai (UAE)': 'دبي (الإمارات)',
+    Home: 'الرئيسية',
+  },
+  hi: {
+    Buy: 'खरीदें',
+    Rent: 'किराया',
+    'Off-Plan': 'ऑफ-प्लान',
+    Commercial: 'कमर्शियल',
+    Investments: 'निवेश',
+    'RFP & Partners': 'आरएफपी और पार्टनर',
+    Services: 'सेवाएं',
+    Account: 'खाता',
+    Login: 'लॉगिन',
+    'Dubai (UAE)': 'दुबई (UAE)',
+    Home: 'होम',
+  },
+  bn: {
+    Buy: 'কিনুন',
+    Rent: 'ভাড়া',
+    'Off-Plan': 'অফ-প্ল্যান',
+    Commercial: 'বাণিজ্যিক',
+    Investments: 'বিনিয়োগ',
+    'RFP & Partners': 'আরএফপি ও পার্টনার',
+    Services: 'সেবাসমূহ',
+    Account: 'অ্যাকাউন্ট',
+    Login: 'লগইন',
+    'Dubai (UAE)': 'দুবাই (UAE)',
+    Home: 'হোম',
+  },
+};
+
 function GlobalHeaderAndBanner() {
   const { bundle, locale, setLocale, shortlistIds, compareIds, loggedIn } = usePortalContext();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const copy = bundle.localeCopy[locale];
+  const copy = bundle.localeCopy[locale] ?? bundle.localeCopy.en;
+  const navT = NAV_TRANSLATIONS[locale] ?? NAV_TRANSLATIONS.en;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,6 +116,7 @@ function GlobalHeaderAndBanner() {
       {(
         [
           { code: 'en', label: 'EN' },
+          { code: 'ar', label: 'عربي' },
           { code: 'hi', label: 'हि' },
           { code: 'bn', label: 'বাং' },
         ] as { code: PublicLocale; label: string }[]
@@ -95,11 +155,28 @@ function GlobalHeaderAndBanner() {
 
           <div className="hidden shrink-0 items-center gap-3 md:flex">
             <a
+              dir="ltr"
               href={`tel:${bundle.supportPhone.replace(/\s+/g, '')}`}
-              className="whitespace-nowrap text-xs text-[var(--pc-text-secondary)] hover:text-[var(--pc-text)]"
+              className="whitespace-nowrap text-xs tabular-nums text-[var(--pc-text-secondary)] hover:text-[var(--pc-text)]"
             >
               {bundle.supportPhone}
             </a>
+            <span className="h-3.5 w-px bg-[var(--pc-border)]" aria-hidden="true" />
+            <a
+              href={`https://wa.me/${bundle.whatsappNumber.replace(/[^0-9]/g, '')}`}
+              target="_blank"
+              rel="noreferrer"
+              className="whitespace-nowrap text-xs font-medium text-[var(--pc-success)] hover:underline"
+            >
+              {copy.whatsappCta}
+            </a>
+            <span className="h-3.5 w-px bg-[var(--pc-border)]" aria-hidden="true" />
+            <Link
+              href="/en-ae"
+              className="whitespace-nowrap text-xs font-semibold text-[var(--pc-primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)]"
+            >
+              {navT['Dubai (UAE)']}
+            </Link>
             <span className="h-3.5 w-px bg-[var(--pc-border)]" aria-hidden="true" />
             {renderLocaleButtons()}
             <Link
@@ -107,14 +184,14 @@ function GlobalHeaderAndBanner() {
               className="inline-flex h-7 items-center gap-1.5 rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-surface)] px-2.5 text-xs font-medium text-[var(--pc-text)] hover:border-[var(--pc-primary)]"
             >
               <User className="h-3 w-3" aria-hidden="true" />
-              <span>{loggedIn ? 'Account' : 'Login'}</span>
+              <span>{loggedIn ? navT.Account : navT.Login}</span>
             </Link>
           </div>
         </div>
       </div>
 
       {/* Main Sticky Architectural Header */}
-      <header className="sticky top-0 z-30 border-b border-[var(--pc-border)] bg-[var(--pc-bg)]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-[var(--pc-border)] bg-[var(--pc-surface)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-[68px] sm:px-6 lg:px-8">
           <Link
             href="/"
@@ -122,23 +199,23 @@ function GlobalHeaderAndBanner() {
           >
             <span
               aria-hidden="true"
-              className="hidden h-8 w-8 items-center justify-center rounded-[3px] border border-[var(--pc-border-strong)] bg-[var(--pc-surface)] font-editorial text-sm tracking-wide text-[var(--pc-primary)] sm:inline-flex"
+              className="hidden h-8 w-8 items-center justify-center rounded-[4px] bg-[var(--pc-primary)] text-xs font-bold tracking-wider text-[var(--pc-primary-fg)] sm:inline-flex"
             >
-              AH
+              CN
             </span>
-            <span className="whitespace-nowrap font-editorial text-[19px] font-normal tracking-tight text-[var(--pc-text)] sm:text-[22px] sm:tracking-normal">
+            <span className="whitespace-nowrap text-[17px] font-semibold tracking-tight text-[var(--pc-text)] sm:text-[19px]">
               {bundle.siteName}
             </span>
           </Link>
 
-          <nav aria-label="Primary website navigation" className="hidden items-center gap-5 lg:flex xl:gap-7">
+          <nav aria-label="Primary website navigation" className="hidden items-center gap-4 lg:flex xl:gap-5">
             {bundle.headerMenus.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className="whitespace-nowrap rounded-[var(--pc-radius-input)] px-1 py-1.5 text-sm font-medium text-[var(--pc-text-secondary)] transition-colors hover:text-[var(--pc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)]"
               >
-                {item.label}
+                {navT[item.label] ?? item.label}
               </Link>
             ))}
 
@@ -149,7 +226,7 @@ function GlobalHeaderAndBanner() {
                 onClick={() => setMoreOpen((prev) => !prev)}
                 className="inline-flex items-center gap-1 whitespace-nowrap rounded-[var(--pc-radius-input)] px-2 py-1.5 text-sm font-medium text-[var(--pc-text-secondary)] hover:text-[var(--pc-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)]"
               >
-                <span>Services</span>
+                <span>{navT.Services}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform ${moreOpen ? 'rotate-180' : ''}`}
                   aria-hidden="true"
@@ -248,6 +325,13 @@ function GlobalHeaderAndBanner() {
                   <Scale className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Compare ({compareIds.length})</span>
                 </Link>
+                <Link
+                  href="/en-ae"
+                  onClick={() => setMobileOpen(false)}
+                  className="col-span-2 flex h-10 items-center justify-center rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] bg-[var(--pc-bg)] px-3 text-xs font-semibold text-[var(--pc-primary)] sm:col-span-3"
+                >
+                  Dubai (UAE) Portal
+                </Link>
               </div>
 
               <div>
@@ -303,7 +387,8 @@ function CookieAndFloatingChrome() {
   const [bannerOpen, setBannerOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
-  const copy = bundle.localeCopy[locale];
+  const [deskOpen, setDeskOpen] = useState(false);
+  const copy = bundle.localeCopy[locale] ?? bundle.localeCopy.en;
 
   useEffect(() => {
     try {
@@ -331,23 +416,37 @@ function CookieAndFloatingChrome() {
 
   return (
     <>
-      <div className="fixed bottom-16 right-4 z-30 hidden flex-col gap-2 md:bottom-5 md:flex">
-        <a
-          href={`https://wa.me/${bundle.whatsappNumber.replace(/[^0-9]/g, '')}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--pc-border-strong)] bg-[var(--pc-surface)] px-4 text-xs font-medium text-[var(--pc-text)] shadow-[var(--pc-shadow-overlay)] hover:border-[var(--pc-primary)]"
+      <div className="fixed bottom-5 right-5 z-30 hidden flex-col items-end gap-2 md:flex">
+        {deskOpen ? (
+          <div className="flex flex-col gap-1.5 rounded-[6px] border border-[var(--pc-border)] bg-[var(--pc-surface)] p-2 shadow-[var(--pc-shadow-overlay)]">
+            <a
+              href={`https://wa.me/${bundle.whatsappNumber.replace(/[^0-9]/g, '')}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center gap-2 rounded-[4px] px-3 text-xs font-medium text-[var(--pc-text)] hover:bg-[var(--pc-surface-muted)]"
+            >
+              <MessageCircle className="h-4 w-4 text-[var(--pc-success)]" aria-hidden="true" />
+              <span>{copy.whatsappCta}</span>
+            </a>
+            <Link
+              href="/book-site-visit"
+              onClick={() => setDeskOpen(false)}
+              className="inline-flex h-9 items-center gap-2 rounded-[4px] bg-[var(--pc-primary)] px-3 text-xs font-medium text-[var(--pc-primary-fg)] hover:bg-[var(--pc-primary-hover)]"
+            >
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{copy.callAdvisorCta}</span>
+            </Link>
+          </div>
+        ) : null}
+        <button
+          type="button"
+          aria-expanded={deskOpen}
+          aria-label="Contact advisory desk"
+          onClick={() => setDeskOpen((prev) => !prev)}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--pc-primary)] text-[var(--pc-primary-fg)] shadow-[var(--pc-shadow-overlay)] transition-colors hover:bg-[var(--pc-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-primary)] cursor-pointer"
         >
-          <MessageCircle className="h-4 w-4 text-[var(--pc-success)]" aria-hidden="true" />
-          <span>{copy.whatsappCta}</span>
-        </a>
-        <Link
-          href="/book-site-visit"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--pc-primary)] px-4 text-xs font-medium text-[var(--pc-primary-fg)] shadow-[var(--pc-shadow-overlay)] hover:bg-[var(--pc-primary-hover)]"
-        >
-          <Phone className="h-4 w-4" aria-hidden="true" />
-          <span>{copy.callAdvisorCta}</span>
-        </Link>
+          {deskOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <MessageCircle className="h-5 w-5" aria-hidden="true" />}
+        </button>
       </div>
 
       {/* Mobile sticky enquiry bar */}
@@ -415,50 +514,73 @@ function CookieAndFloatingChrome() {
   );
 }
 
-export function PortalShell({ bundle, breadcrumbs, children }: PortalShellProps) {
+function RtlAwareShellBody({
+  bundle,
+  breadcrumbs,
+  children,
+}: {
+  bundle: PublicPortalBundleDto;
+  breadcrumbs?: BreadcrumbItem[];
+  children: ReactNode;
+}) {
+  const { locale } = usePortalContext();
+  const isRtl = locale === 'ar';
+  const navT = NAV_TRANSLATIONS[locale] ?? NAV_TRANSLATIONS.en;
   return (
-    <PortalProvider bundle={bundle}>
-      <div className="flex min-h-screen flex-col pb-14 md:pb-0">
+    <div className="flex min-h-screen flex-col pb-14 md:pb-0">
+      {/* Keep header & utility layout stable left-to-right so branding, menus, and phone digits never invert on language switch */}
+      <div dir="ltr">
         <GlobalHeaderAndBanner />
-
-        {breadcrumbs && breadcrumbs.length > 0 ? (
-          <nav
-            aria-label="Breadcrumb"
-            className="border-b border-[var(--pc-border)] bg-[var(--pc-surface)]/70"
-          >
-            <ol className="mx-auto flex max-w-7xl flex-wrap items-center gap-1.5 px-4 py-2.5 text-xs text-[var(--pc-text-secondary)] sm:px-6 lg:px-8">
-              <li>
-                <Link href="/" className="hover:text-[var(--pc-primary)]">
-                  Home
-                </Link>
-              </li>
-              {breadcrumbs.map((crumb) => (
-                <li key={crumb.label} className="flex items-center gap-1.5">
-                  <ChevronRight className="h-3 w-3 text-[var(--pc-text-muted)]" aria-hidden="true" />
-                  {crumb.href ? (
-                    <Link href={crumb.href} className="hover:text-[var(--pc-primary)]">
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className="font-medium text-[var(--pc-text)]">{crumb.label}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
-        ) : null}
-
-        <main className="flex-1">{children}</main>
-
-        <PublicFooter
-          siteName={bundle.siteName}
-          tagline={bundle.tagline}
-          columns={bundle.footerColumns}
-          legalNotice={bundle.legalNotice}
-        />
-
-        <CookieAndFloatingChrome />
       </div>
+
+      {breadcrumbs && breadcrumbs.length > 0 ? (
+        <nav
+          dir={isRtl ? 'rtl' : 'ltr'}
+          aria-label="Breadcrumb"
+          className="border-b border-[var(--pc-border)] bg-[var(--pc-surface)]/70"
+        >
+          <ol className="mx-auto flex max-w-7xl flex-wrap items-center gap-1.5 px-4 py-2.5 text-xs text-[var(--pc-text-secondary)] sm:px-6 lg:px-8">
+            <li>
+              <Link href="/" className="hover:text-[var(--pc-primary)]">
+                {navT.Home}
+              </Link>
+            </li>
+            {breadcrumbs.map((crumb) => (
+              <li key={crumb.label} className="flex items-center gap-1.5">
+                <ChevronRight className="h-3 w-3 text-[var(--pc-text-muted)]" aria-hidden="true" />
+                {crumb.href ? (
+                  <Link href={crumb.href} className="hover:text-[var(--pc-primary)]">
+                    {navT[crumb.label] ?? crumb.label}
+                  </Link>
+                ) : (
+                  <span className="font-medium text-[var(--pc-text)]">{crumb.label}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
+
+      <main dir={isRtl ? 'rtl' : 'ltr'} className="flex-1">{children}</main>
+
+      <PublicFooter
+        siteName={bundle.siteName}
+        tagline={bundle.tagline}
+        columns={bundle.footerColumns}
+        legalNotice={bundle.legalNotice}
+      />
+
+      <CookieAndFloatingChrome />
+    </div>
+  );
+}
+
+export function PortalShell({ bundle, breadcrumbs, initialLocale = 'en', children }: PortalShellProps) {
+  return (
+    <PortalProvider bundle={bundle} initialLocale={initialLocale}>
+      <RtlAwareShellBody bundle={bundle} breadcrumbs={breadcrumbs}>
+        {children}
+      </RtlAwareShellBody>
     </PortalProvider>
   );
 }

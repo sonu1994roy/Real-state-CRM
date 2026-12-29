@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Badge,
   Button,
@@ -26,8 +26,8 @@ import type {
   IntegrationRecord,
   RoleMatrixRow,
 } from '@propcrm/api-client';
-import type { TenantModuleKey } from '@propcrm/types';
-import { Download, Plus, RotateCcw, Shield } from 'lucide-react';
+import type { StorageProviderType, StorageSettingsDto, TenantModuleKey } from '@propcrm/types';
+import { Download, HardDrive, Plus, RotateCcw, Shield } from 'lucide-react';
 import { apiClient, resolveTenantModules, useAppStore } from '../../state/appStore';
 import { ConfirmDialog, exportToCsv } from '../../components/CrmHelpers';
 
@@ -66,6 +66,12 @@ const MODULE_META: { key: TenantModuleKey; label: string; description: string }[
     key: 'module.postsales',
     label: 'Post-Sales & Handover',
     description: 'Snag checklists, possession certificates, and SLA-tracked support tickets.',
+  },
+  {
+    key: 'module.uae',
+    label: 'Dubai AI Platform (UAE)',
+    description:
+      'DLD/Madmoun verified stock, AI buyer & WhatsApp acquisition, PropSpace/Bayut/Property Finder connectors, and investor mandates.',
   },
 ];
 
@@ -188,7 +194,6 @@ export function UsersPage() {
     <div className="space-y-4">
       <PageHeader
         title="Users & Teams"
-        subtitle="Scoped employee directory, RBAC role assignment, monthly targets, and team access control."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={openInvite}>
             Invite User
@@ -496,7 +501,6 @@ export function RolesPermissionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Roles & Scoped RBAC Matrix"
-        subtitle="Deny-by-default resource:action permissions combined with row data scopes and field masking."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -645,11 +649,72 @@ export function ModulesPage() {
   const [receiptPrefix, setReceiptPrefix] = useState('RCP');
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const storageQ = useQuery({
+    queryKey: ['storage-settings'],
+    queryFn: () => apiClient.getStorageSettings(),
+  });
+  const [s3Form, setS3Form] = useState<StorageSettingsDto & { secretAccessKey: string }>({
+    provider: 'minio',
+    enabled: true,
+    endpoint: 'http://127.0.0.1:9000',
+    region: 'me-central-1',
+    bucket: 'propcrm-media',
+    accessKeyId: '',
+    hasSecretKey: false,
+    maskedSecretKey: '',
+    secretAccessKey: '',
+    publicBaseUrl: '',
+    maxUploadMb: 500,
+    forcePathStyle: true,
+  });
+
+  useEffect(() => {
+    if (storageQ.data) {
+      setS3Form((prev) => ({
+        ...storageQ.data,
+        secretAccessKey: prev.secretAccessKey,
+      }));
+    }
+  }, [storageQ.data]);
+
+  const saveStorageM = useMutation({
+    mutationFn: () =>
+      apiClient.updateStorageSettings({
+        provider: s3Form.provider,
+        enabled: s3Form.enabled,
+        endpoint: s3Form.endpoint,
+        region: s3Form.region,
+        bucket: s3Form.bucket,
+        accessKeyId: s3Form.accessKeyId,
+        secretAccessKey: s3Form.secretAccessKey || undefined,
+        publicBaseUrl: s3Form.publicBaseUrl,
+        maxUploadMb: Number(s3Form.maxUploadMb) || 250,
+        forcePathStyle: s3Form.forcePathStyle,
+      }),
+    onSuccess: (saved) => {
+      setS3Form({ ...saved, secretAccessKey: '' });
+      void queryClient.invalidateQueries({ queryKey: ['storage-settings'] });
+      pushToast({ title: `S3 bucket "${saved.bucket}" configuration saved`, tone: 'success' });
+    },
+    onError: (err: Error) => {
+      pushToast({ title: 'S3 save failed', description: err.message, tone: 'error' });
+    },
+  });
+
+  const testStorageM = useMutation({
+    mutationFn: () => apiClient.testStorageSettings(),
+    onSuccess: (res) => {
+      pushToast({ title: 'Object Storage Verified', description: res.message, tone: 'success' });
+    },
+    onError: (err: Error) => {
+      pushToast({ title: 'S3 connection check failed', description: err.message, tone: 'error' });
+    },
+  });
+
   return (
     <div className="space-y-4">
       <PageHeader
         title="Tenant Modules, Payment & Workflow Settings"
-        subtitle="Configure business modules, booking hold limits, recurring rent invoice prefixes, and reset sandbox data."
         actions={
           <div className="flex gap-2">
             <Button
@@ -728,6 +793,128 @@ export function ModulesPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <HardDrive className="h-4 w-4 text-[var(--pc-primary)]" />
+            <h2 className="text-[15px] font-semibold">Object Storage &amp; S3 Bucket Configuration</h2>
+            <Badge tone={s3Form.enabled ? 'success' : 'neutral'}>
+              {s3Form.enabled ? 'S3 Active' : 'Local Mode'}
+            </Badge>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={testStorageM.isPending}
+              onClick={() => testStorageM.mutate()}
+            >
+              {testStorageM.isPending ? 'Testing...' : 'Test Bucket'}
+            </Button>
+            <Button
+              size="sm"
+              disabled={saveStorageM.isPending}
+              onClick={() => saveStorageM.mutate()}
+            >
+              {saveStorageM.isPending ? 'Saving...' : 'Save S3 Config'}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <FormField label="Storage Provider" htmlFor="s3-prov">
+            <Select
+              id="s3-prov"
+              value={s3Form.provider}
+              onChange={(e) =>
+                setS3Form((p) => ({ ...p, provider: e.target.value as StorageProviderType }))
+              }
+            >
+              <option value="aws_s3">Amazon S3</option>
+              <option value="minio">MinIO (S3-Compatible)</option>
+              <option value="r2">Cloudflare R2</option>
+              <option value="spaces">DigitalOcean Spaces</option>
+              <option value="local">Local Server Storage</option>
+            </Select>
+          </FormField>
+          <FormField label="Bucket Name" htmlFor="s3-bucket">
+            <Input
+              id="s3-bucket"
+              value={s3Form.bucket}
+              onChange={(e) => setS3Form((p) => ({ ...p, bucket: e.target.value }))}
+              className="font-mono"
+            />
+          </FormField>
+          <FormField label="Region" htmlFor="s3-region">
+            <Input
+              id="s3-region"
+              value={s3Form.region}
+              onChange={(e) => setS3Form((p) => ({ ...p, region: e.target.value }))}
+              className="font-mono"
+            />
+          </FormField>
+          <FormField label="Max Upload Size (MB)" htmlFor="s3-maxmb">
+            <Input
+              id="s3-maxmb"
+              type="number"
+              value={s3Form.maxUploadMb}
+              onChange={(e) => setS3Form((p) => ({ ...p, maxUploadMb: Number(e.target.value) }))}
+            />
+          </FormField>
+          <FormField label="S3 Endpoint URL" htmlFor="s3-endpoint" className="sm:col-span-2">
+            <Input
+              id="s3-endpoint"
+              value={s3Form.endpoint}
+              onChange={(e) => setS3Form((p) => ({ ...p, endpoint: e.target.value }))}
+              placeholder="https://s3.me-central-1.amazonaws.com"
+              className="font-mono"
+            />
+          </FormField>
+          <FormField label="Public CDN Base URL" htmlFor="s3-cdn" className="sm:col-span-2">
+            <Input
+              id="s3-cdn"
+              value={s3Form.publicBaseUrl}
+              onChange={(e) => setS3Form((p) => ({ ...p, publicBaseUrl: e.target.value }))}
+              placeholder="https://cdn.castlenest.ae/media"
+              className="font-mono"
+            />
+          </FormField>
+          <FormField label="Access Key ID" htmlFor="s3-ak">
+            <Input
+              id="s3-ak"
+              value={s3Form.accessKeyId}
+              onChange={(e) => setS3Form((p) => ({ ...p, accessKeyId: e.target.value }))}
+              className="font-mono"
+            />
+          </FormField>
+          <FormField label="Secret Access Key" htmlFor="s3-sk">
+            <Input
+              id="s3-sk"
+              type="password"
+              value={s3Form.secretAccessKey}
+              placeholder={s3Form.maskedSecretKey || 'Enter new secret key'}
+              onChange={(e) => setS3Form((p) => ({ ...p, secretAccessKey: e.target.value }))}
+              className="font-mono"
+            />
+          </FormField>
+          <div className="flex items-center justify-between rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] px-3 py-2">
+            <span className="text-[13px] font-medium">Enable S3 Uploads</span>
+            <Switch
+              checked={s3Form.enabled}
+              label="Enable S3 Object Storage"
+              onChange={(val) => setS3Form((p) => ({ ...p, enabled: val }))}
+            />
+          </div>
+          <div className="flex items-center justify-between rounded-[var(--pc-radius-input)] border border-[var(--pc-border)] px-3 py-2">
+            <span className="text-[13px] font-medium">Force Path Style</span>
+            <Switch
+              checked={s3Form.forcePathStyle}
+              label="Force Path Style URLs"
+              onChange={(val) => setS3Form((p) => ({ ...p, forcePathStyle: val }))}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       <ConfirmDialog
         open={confirmReset}
         onCancel={() => setConfirmReset(false)}
@@ -757,7 +944,6 @@ export function IntegrationsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Integrations & Webhooks"
-        subtitle="Signed inbound webhooks, WhatsApp Cloud API, Meta Lead Ads, portal parsers, and S3."
         actions={
           <Button
             size="lg"
@@ -872,7 +1058,6 @@ export function CompliancePage() {
     <div className="space-y-4">
       <PageHeader
         title="India Compliance (RERA, DPDP, GST/TDS)"
-        subtitle="Configurable RERA registration validity gates, DPDP consent versions, and privacy requests."
         actions={
           <Button
             size="lg"
@@ -929,7 +1114,6 @@ export function AuditLogsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Audit Logs"
-        subtitle="Immutable audit trail for creates, updates, deletions, exports, and permission changes."
         actions={
           <Button
             size="lg"

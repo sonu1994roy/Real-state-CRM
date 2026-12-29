@@ -12,7 +12,7 @@ export default function MaintenancePage() {
         <p className="font-mono text-xs uppercase tracking-wider text-[var(--pc-primary)]">
           CMS Maintenance Mode
         </p>
-        <h1 className="mt-2 font-editorial text-4xl text-[var(--pc-text)]">
+        <h1 className="mt-2 font-semibold tracking-tight text-4xl text-[var(--pc-text)]">
           Brief Inventory Refresh Underway
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[var(--pc-text-secondary)]">

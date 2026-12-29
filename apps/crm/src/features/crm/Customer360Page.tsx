@@ -82,7 +82,6 @@ export function Customer360Page() {
       <PageHeader
         breadcrumb={id ? `Customers · ${profile?.contact.name ?? id}` : undefined}
         title="Customer 360° Identity & Lifecycle"
-        subtitle="Single consolidated profile linking enquiries, site visits, purchase bookings, rental leases, and purpose-scoped payment ledgers."
         actions={
           id ? (
             <Button

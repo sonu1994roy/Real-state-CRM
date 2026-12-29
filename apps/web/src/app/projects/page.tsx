@@ -10,7 +10,7 @@ export default async function ProjectsIndexPage() {
     <PortalShell bundle={bundle} breadcrumbs={[{ label: 'Projects' }]}>
       <section className="border-b border-[var(--pc-border)] bg-[var(--pc-surface)] py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h1 className="font-editorial text-4xl text-[var(--pc-text)] sm:text-5xl">
+          <h1 className="font-semibold tracking-tight text-4xl text-[var(--pc-text)] sm:text-5xl">
             {bundle.sections.projectsHeading}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--pc-text-secondary)]">
@@ -41,7 +41,7 @@ export default async function ProjectsIndexPage() {
                     <span className="font-medium text-[var(--pc-primary)]">{proj.launchStatus}</span>
                     <span className="font-mono text-[11px]">{proj.reraNumber}</span>
                   </div>
-                  <h2 className="mt-2 font-editorial text-2xl text-[var(--pc-text)]">
+                  <h2 className="mt-2 font-semibold tracking-tight text-2xl text-[var(--pc-text)]">
                     <Link href={`/projects/${proj.slug}`} className="hover:text-[var(--pc-primary)]">
                       {proj.name}
                     </Link>

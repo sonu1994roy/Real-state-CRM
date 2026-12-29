@@ -13,7 +13,7 @@ import type {
   UaeTransaction,
 } from '@propcrm/types';
 import { uaeApi } from '@/lib/uaeApi';
-import { uaeCopy, uaeLocalePaths } from '@/lib/uaeCopy';
+import { UAE_FEATURED_COMMUNITIES, uaeCopy, uaeLocalePaths } from '@/lib/uaeCopy';
 import { previewDiscovery } from '@/lib/uaePreview';
 import styles from './UaeLanding.module.css';
 
@@ -225,6 +225,7 @@ export function UaeLanding({ locale, demo }: { locale: UaeLocale; demo: boolean 
   const previewSuffix = demo && process.env.NODE_ENV === 'development' ? '?preview=1' : '';
   const [result, setResult] = useState<UaeDiscoveryResult>();
   const [selected, setSelected] = useState<UaeCatalogueListing | null>(null);
+  const [communityInput, setCommunityInput] = useState('');
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [uninterpreted, setUninterpreted] = useState(false);
@@ -312,10 +313,34 @@ export function UaeLanding({ locale, demo }: { locale: UaeLocale; demo: boolean 
         <section className={styles.listings} id="properties">
           <h2>{copy.catalogueTitle}</h2>
           {demo && <p className={styles.preview}>{copy.demo}</p>}
+          <div className={styles.communityChips} role="group" aria-label={copy.popularCommunities}>
+            <span className={styles.communityChipsLabel}>{copy.popularCommunities}:</span>
+            {UAE_FEATURED_COMMUNITIES.map((entry) => {
+              const active =
+                communityInput.trim().toLowerCase() === entry.query.toLowerCase();
+              return (
+                <button
+                  key={entry.query}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={active}
+                  className={active ? `${styles.chip} ${styles.chipActive}` : styles.chip}
+                  onClick={() => {
+                    const next = active ? '' : entry.query;
+                    setCommunityInput(next);
+                    void search(next ? { community: next } : {});
+                  }}
+                >
+                  {entry.labels[locale]}
+                </button>
+              );
+            })}
+          </div>
           <form
             className={styles.search}
             onSubmit={submitSearch}
             onReset={() => {
+              setCommunityInput('');
               void search({});
             }}
           >
@@ -341,7 +366,12 @@ export function UaeLanding({ locale, demo }: { locale: UaeLocale; demo: boolean 
             </label>
             <label>
               {copy.community}
-              <input name="community" maxLength={100} />
+              <input
+                name="community"
+                maxLength={100}
+                value={communityInput}
+                onChange={(event) => setCommunityInput(event.target.value)}
+              />
             </label>
             <label>
               {copy.bedrooms}

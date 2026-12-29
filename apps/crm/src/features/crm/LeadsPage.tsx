@@ -470,7 +470,6 @@ export function LeadsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Leads & Pipeline"
-        subtitle="Multi-source capture, CSV import, duplicate merge, SLA escalation, and Builder/Brokerage stages."
         badges={<Badge tone="primary">{leads.length} total</Badge>}
         actions={
           <>

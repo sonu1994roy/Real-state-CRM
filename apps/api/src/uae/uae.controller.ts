@@ -4,6 +4,7 @@ import {
   Controller,
   DefaultValuePipe,
   Get,
+  Headers,
   HttpCode,
   Param,
   ParseIntPipe,
@@ -21,8 +22,12 @@ import {
 } from '../common/guards/rbac.guard';
 import {
   UaeBuyerStageDto,
+  UaeConnectorPullDto,
+  UaeConversationHandoffDto,
+  UaeConversationMessageDto,
   UaeDiscoveryDto,
   UaeEnquiryDto,
+  UaeExternalCrmSyncDto,
   UaeInvestorBriefDto,
   UaeInvestorDto,
   UaeInvestorUpdateDto,
@@ -32,7 +37,9 @@ import {
   UaeStockBatchDto,
   UaeViewingUpdateDto,
 } from './uae.dto';
+import { UaeAgentService } from './uae-agent.service';
 import { UaeBuyersService } from './uae-buyers.service';
+import { UaeConnectorsService } from './uae-connectors.service';
 import { UaeInventoryService } from './uae-inventory.service';
 import { UaeInvestorsService } from './uae-investors.service';
 import { UaeMessagingService } from './uae-messaging.service';
@@ -50,6 +57,7 @@ export class UaePublicController {
   constructor(
     private readonly inventory: UaeInventoryService,
     private readonly buyers: UaeBuyersService,
+    private readonly agent: UaeAgentService,
   ) {}
 
   @Post('discovery')
@@ -67,6 +75,33 @@ export class UaePublicController {
   enquire(@Body() input: UaeEnquiryDto) {
     return this.buyers.submit(input);
   }
+
+  @Get('whatsapp/webhook')
+  @ApiOperation({ summary: 'Verify Meta WhatsApp Business Cloud API webhook challenge' })
+  verifyWhatsAppWebhook(
+    @Query('hub.mode') mode?: string,
+    @Query('hub.verify_token') token?: string,
+    @Query('hub.challenge') challenge?: string,
+  ) {
+    return this.agent.verifyWebhookChallenge(mode, token, challenge);
+  }
+
+  @Post('whatsapp/webhook')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Process two-way inbound WhatsApp buyer messages with AI acquisition concierge' })
+  handleWhatsAppWebhook(
+    @Body() payload: Record<string, unknown>,
+    @Req() req: { rawBody?: Buffer | string },
+    @Headers('x-hub-signature-256') signature?: string,
+  ) {
+    const raw =
+      typeof req.rawBody === 'string'
+        ? req.rawBody
+        : req.rawBody
+          ? req.rawBody.toString('utf8')
+          : JSON.stringify(payload);
+    return this.agent.handleWhatsAppWebhook(payload, raw, signature);
+  }
 }
 
 @Controller('crm/uae')
@@ -79,6 +114,8 @@ export class UaeWorkspaceController {
     private readonly buyers: UaeBuyersService,
     private readonly investors: UaeInvestorsService,
     private readonly messaging: UaeMessagingService,
+    private readonly agent: UaeAgentService,
+    private readonly connectors: UaeConnectorsService,
   ) {}
 
   @Get('inventory')
@@ -192,5 +229,82 @@ export class UaeWorkspaceController {
     @Body() input: UaeInvestorUpdateDto,
   ) {
     return this.investors.save(actor, input, id);
+  }
+
+  @Post('investors/:id/enrich-match')
+  @HttpCode(200)
+  @RequirePermissions('investors:write')
+  enrichInvestor(@Req() { actor }: StaffRequest, @Param('id') id: string) {
+    return this.investors.enrichAndMatch(actor, id);
+  }
+
+  @Post('buyers/:id/ai-match')
+  @HttpCode(200)
+  @RequirePermissions('leads:read')
+  aiMatchBuyer(@Req() { actor }: StaffRequest, @Param('id') id: string) {
+    return this.agent.matchPropertiesForBuyer(actor, id);
+  }
+
+  @Post('buyers/:id/sync-crm')
+  @HttpCode(200)
+  @RequirePermissions('leads:write')
+  syncBuyerCrm(
+    @Req() { actor }: StaffRequest,
+    @Param('id') id: string,
+    @Body() input: UaeExternalCrmSyncDto,
+  ) {
+    return this.connectors.syncBuyerToExternalCrm(actor, id, input);
+  }
+
+  @Get('conversations')
+  @RequirePermissions('leads:read')
+  listConversations(
+    @Req() { actor }: StaffRequest,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+  ) {
+    return this.agent.listConversations(actor, workspacePage(page));
+  }
+
+  @Post('conversations/:id/messages')
+  @RequirePermissions('leads:write')
+  sendConversationMessage(
+    @Req() { actor }: StaffRequest,
+    @Param('id') id: string,
+    @Body() input: UaeConversationMessageDto,
+  ) {
+    return this.agent.sendAdviserMessage(actor, id, input);
+  }
+
+  @Patch('conversations/:id/handoff')
+  @RequirePermissions('leads:write')
+  setConversationHandoff(
+    @Req() { actor }: StaffRequest,
+    @Param('id') id: string,
+    @Body() input: UaeConversationHandoffDto,
+  ) {
+    return this.agent.setHandoff(actor, id, input);
+  }
+
+  @Post('sources/:code/pull')
+  @HttpCode(200)
+  @RequirePermissions('listings:write')
+  pullSourceFeed(
+    @Req() { actor }: StaffRequest,
+    @Param('code') code: string,
+    @Body() input: UaeConnectorPullDto,
+  ) {
+    return this.connectors.pullFromSource(actor, code, input);
+  }
+
+  @Get('connectors')
+  @RequirePermissions('listings:read')
+  listConnectors(@Req() { actor }: StaffRequest) {
+    return this.connectors.listConnectors(actor);
+  }
+
+  @Get('analytics')
+  @RequirePermissions('leads:read')
+  getAnalytics(@Req() { actor }: StaffRequest) {
+    return this.connectors.getAnalytics(actor);
   }
 }

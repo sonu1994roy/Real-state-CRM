@@ -6,6 +6,7 @@ import {
   Input,
   PageHeader,
   Select,
+  StatCard,
   Textarea,
   formatMinorMoney,
   hasPermission,
@@ -13,9 +14,13 @@ import {
 } from '@propcrm/ui';
 import type {
   UaeBuyer,
+  UaeBuyerMatchResult,
   UaeBuyerStage,
+  UaeExternalCrmProvider,
+  UaeFeedProvider,
   UaeInvestor,
   UaeInvestorInput,
+  UaeInvestorMatchResult,
   UaeInvestorStage,
   UaeSourceKind,
   UaeViewingUpdate,
@@ -25,13 +30,15 @@ import { apiClient } from '../../state/appStore';
 const uae = apiClient.uae;
 const panels = [
   { key: 'buyers', label: 'Buyer enquiries', permission: 'leads:read' },
+  { key: 'conversations', label: 'AI Conversations', permission: 'leads:read' },
   { key: 'inventory', label: 'Inventory', permission: 'listings:read' },
+  { key: 'connectors', label: 'Connectors & CRM Sync', permission: 'listings:read' },
   { key: 'investors', label: 'Investor opportunities', permission: 'investors:read' },
 ] as const;
 type Panel = (typeof panels)[number]['key'];
 type WorkspaceProps = { permissions: string[]; actorKey: string };
-const box = 'space-y-3 rounded-lg border border-[var(--pc-border)] bg-[var(--pc-surface)] p-4';
-const grid = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3';
+const box = 'min-w-0 space-y-3 overflow-hidden rounded-lg border border-[var(--pc-border)] bg-[var(--pc-surface)] p-4';
+const grid = 'grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3';
 const quiet = 'text-[var(--pc-text-secondary)]';
 const dubaiDateTime = new Intl.DateTimeFormat('en-AE', {
   dateStyle: 'medium',
@@ -58,7 +65,7 @@ function numberField(form: FormData, name: string) {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid gap-1 text-sm font-medium">
+    <label className="grid w-full min-w-0 gap-1 text-sm font-medium sm:w-auto">
       {label}
       {children}
     </label>
@@ -134,7 +141,6 @@ export function UaeWorkspacePage({
     <main className="mx-auto max-w-6xl space-y-4">
       <PageHeader
         title="Dubai Workspace"
-        subtitle="Manage enquiries, approved stock and investor opportunities."
       />
       {loading && <p role="status">Loading Dubai workspace…</p>}
       {!loading && (!enabled || !uae || !selected) && (
@@ -142,6 +148,7 @@ export function UaeWorkspacePage({
       )}
       {enabled && uae && selected && (
         <>
+          <UaeAnalyticsStrip actorKey={actorKey} />
           <nav aria-label="Dubai workspace sections" className="flex flex-wrap gap-2">
             {allowed.map(({ key, label }) => (
               <Button
@@ -158,8 +165,14 @@ export function UaeWorkspacePage({
           {selected.key === 'buyers' && (
             <BuyersPanel key={actorKey} actorKey={actorKey} permissions={permissions} />
           )}
+          {selected.key === 'conversations' && (
+            <ConversationsPanel key={actorKey} actorKey={actorKey} permissions={permissions} />
+          )}
           {selected.key === 'inventory' && (
             <InventoryPanel key={actorKey} actorKey={actorKey} permissions={permissions} />
+          )}
+          {selected.key === 'connectors' && (
+            <ConnectorsPanel key={actorKey} actorKey={actorKey} permissions={permissions} />
           )}
           {selected.key === 'investors' && (
             <InvestorsPanel key={actorKey} actorKey={actorKey} permissions={permissions} />
@@ -167,6 +180,58 @@ export function UaeWorkspacePage({
         </>
       )}
     </main>
+  );
+}
+
+function UaeAnalyticsStrip({ actorKey }: { actorKey: string }) {
+  const analytics = useQuery({
+    queryKey: ['uae', actorKey, 'analytics'],
+    queryFn: () => uae!.analytics(),
+  });
+  if (analytics.isError) return null;
+  const d = analytics.data;
+  return (
+    <section
+      aria-label="Dubai executive metrics"
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+    >
+      <StatCard
+        loading={analytics.isPending}
+        label="Published Dubai Stock"
+        value={d ? String(d.publishedStockCount) : '0'}
+        delta={
+          d ? `${d.totalStockCount} total · ${d.expiringPermitsSoonCount} permits expiring` : undefined
+        }
+        trend={d && d.expiringPermitsSoonCount > 0 ? 'negative' : 'positive'}
+      />
+      <StatCard
+        loading={analytics.isPending}
+        label="Qualified Buyer Pipeline"
+        value={d ? String(d.buyersTotal) : '0'}
+        delta={d ? `${d.buyersHotCount} hot · avg ${d.avgBuyerScore}/100` : undefined}
+        trend="positive"
+      />
+      <StatCard
+        loading={analytics.isPending}
+        label="AI & WhatsApp Desk"
+        value={d ? String(d.aiActiveConversationsCount) : '0'}
+        delta={
+          d
+            ? `${d.humanHandoffConversationsCount} handoff · ${d.openWhatsappWindowCount} open 24h`
+            : undefined
+        }
+        trend="neutral"
+      />
+      <StatCard
+        loading={analytics.isPending}
+        label="Viewings & CRM Syncs"
+        value={d ? String(d.scheduledViewingsCount) : '0'}
+        delta={
+          d ? `${d.requestedViewingsCount} requested · ${d.recentSyncRunsCount} sync runs` : undefined
+        }
+        trend="positive"
+      />
+    </section>
   );
 }
 
@@ -215,6 +280,9 @@ function BuyerDetail({
   const visit = lead.siteVisits[0];
   const notice = visit?.uaeNotices?.find((entry) => entry.scheduledAt === visit.scheduledAt);
   const [stage, setStage] = useState<UaeBuyerStage>(lead.stage);
+  const [matchResult, setMatchResult] = useState<UaeBuyerMatchResult | null>(null);
+  const [crmProvider, setCrmProvider] = useState<UaeExternalCrmProvider>('propspace');
+  const [syncRef, setSyncRef] = useState('');
   const openViewing = visit && ['scheduled', 'requested'].includes(visit.status);
 
   function updateStage(event: FormEvent<HTMLFormElement>) {
@@ -307,6 +375,78 @@ function BuyerDetail({
             Save enquiry
           </Button>
         </form>
+      )}
+      {canEdit && (
+        <div className="space-y-3 border-t border-[var(--pc-border)] pt-3">
+          <div className="flex flex-wrap items-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={actions.working}
+              onClick={() =>
+                void actions.run(async () => {
+                  const res = await uae!.aiMatchBuyer(buyer.id);
+                  setMatchResult(res);
+                  return res;
+                }, (res) => `AI matched ${res.matches.length} Dubai listings`)
+              }
+            >
+              Run AI Match
+            </Button>
+            <Field label="External UAE CRM">
+              <Select
+                aria-label="External UAE CRM"
+                value={crmProvider}
+                onChange={(event) =>
+                  setCrmProvider(event.target.value as UaeExternalCrmProvider)
+                }
+              >
+                <option value="propspace">PropSpace UAE</option>
+                <option value="hubspot">HubSpot CRM</option>
+                <option value="webhook">Custom CRM Webhook</option>
+              </Select>
+            </Field>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={actions.working}
+              onClick={() =>
+                void actions.run(async () => {
+                  const res = await uae!.syncBuyerCrm(buyer.id, crmProvider);
+                  setSyncRef(`${res.provider} (${res.mode}) · ${res.reference}`);
+                  return res;
+                }, (res) => `Synced to ${res.provider}`)
+              }
+            >
+              Sync to CRM
+            </Button>
+          </div>
+          {syncRef && <p className={quiet}>CRM sync reference: {syncRef}</p>}
+          {matchResult && (
+            <div className="space-y-2 rounded border border-[var(--pc-border)] p-3" role="status">
+              <p className="font-semibold">
+                AI Buyer Acquisition Match · Fit Score {matchResult.aiScore}/100
+              </p>
+              <p className={quiet}>{matchResult.intentSummary}</p>
+              {matchResult.matches.length > 0 ? (
+                <ul className="space-y-1 text-sm">
+                  {matchResult.matches.map((item) => (
+                    <li key={item.id}>
+                      <strong>{item.title}</strong> ({item.community}) · {money(item.priceAed)} ·{' '}
+                      <Badge tone="success">{item.fitScore}% fit</Badge>{' '}
+                      <span className={quiet}>{item.matchReasons.join(' · ')}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={quiet}>No active matching listings found for current budget/community.</p>
+              )}
+              <p className="text-xs text-[var(--pc-text-secondary)]">
+                Suggested reply: {matchResult.suggestedReply}
+              </p>
+            </div>
+          )}
+        </div>
       )}
       {visit && (
         <div className="space-y-2 border-t border-[var(--pc-border)] pt-3">
@@ -549,7 +689,7 @@ function InventoryPanel({ actorKey, permissions }: WorkspaceProps) {
           </p>
           {listing.madmounUrl && (
             <a
-              className="block underline"
+              className="block break-all underline"
               href={listing.madmounUrl}
               target="_blank"
               rel="noreferrer"
@@ -559,7 +699,7 @@ function InventoryPanel({ actorKey, permissions }: WorkspaceProps) {
           )}
           {listing.madmounQrUrl && (
             <a
-              className="block underline"
+              className="block break-all underline"
               href={listing.madmounQrUrl}
               target="_blank"
               rel="noreferrer"
@@ -626,18 +766,353 @@ function InvestorsPanel({ actorKey, permissions }: WorkspaceProps) {
       {canEdit && <InvestorResearch />}
       {!data.rows.length && <p className={quiet}>No investor opportunities on this page.</p>}
       {data.rows.map((row) => (
-        <details key={row.id} className={box}>
-          <summary className="cursor-pointer font-semibold">
-            {row.investorName} · {investorStages[row.stage]} · {row.score}/100
-          </summary>
-          <p className="whitespace-pre-wrap break-words">{row.mandate}</p>
-          <a className="block underline" href={row.evidenceUrl} target="_blank" rel="noreferrer">
-            Review source evidence
-          </a>
-          {canEdit && <InvestorForm key={row.updatedAt} row={row} actions={actions} />}
-        </details>
+        <InvestorRow
+          key={row.id}
+          row={row}
+          canEdit={canEdit}
+          actions={actions}
+        />
       ))}
       <Pager page={page} total={data.total} pageSize={data.pageSize} go={setPage} />
+    </section>
+  );
+}
+
+function InvestorRow({
+  row,
+  canEdit,
+  actions,
+}: {
+  row: UaeInvestor;
+  canEdit: boolean;
+  actions: ReturnType<typeof useWorkspaceAction>;
+}) {
+  const [matchResult, setMatchResult] = useState<UaeInvestorMatchResult | null>(null);
+  return (
+    <details className={box}>
+      <summary className="cursor-pointer font-semibold">
+        {row.investorName} · {investorStages[row.stage]} · {row.score}/100
+      </summary>
+      <p className="whitespace-pre-wrap break-words">{row.mandate}</p>
+      <a className="block break-all underline" href={row.evidenceUrl} target="_blank" rel="noreferrer">
+        Review source evidence
+      </a>
+      {canEdit && (
+        <div className="space-y-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={actions.working}
+            onClick={() =>
+              void actions.run(async () => {
+                const res = await uae!.enrichInvestor(row.id);
+                setMatchResult(res);
+                return res;
+              }, (res) => `Matched ${res.matches.length} investment opportunities`)
+            }
+          >
+            AI Opportunity Match
+          </Button>
+          {matchResult && (
+            <div className="space-y-2 rounded border border-[var(--pc-border)] p-3" role="status">
+              <p className="font-semibold">
+                Investment Fit & Diligence Checklist · Score {matchResult.score}/100
+              </p>
+              <ul className="list-inside list-disc text-xs text-[var(--pc-text-secondary)]">
+                {matchResult.diligenceChecklist.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              {matchResult.matches.length > 0 && (
+                <ul className="space-y-1 text-sm">
+                  {matchResult.matches.map((listing) => (
+                    <li key={listing.id}>
+                      <strong>{listing.title}</strong> ({listing.community}) · {money(listing.priceAed)}{' '}
+                      · <Badge tone="success">{listing.fitScore}% fit</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {canEdit && <InvestorForm key={row.updatedAt} row={row} actions={actions} />}
+    </details>
+  );
+}
+
+function ConversationsPanel({ actorKey, permissions }: WorkspaceProps) {
+  const [page, setPage] = useState(1);
+  const query = useQuery({
+    queryKey: ['uae', actorKey, 'conversations', page],
+    queryFn: () => uae!.conversations(page),
+  });
+  const actions = useWorkspaceAction('conversations', actorKey);
+  const canEdit = hasPermission(permissions, 'leads:write');
+  if (query.isPending) return <p role="status">Loading AI conversations…</p>;
+  if (query.isError) return <p role="alert">{query.error.message}</p>;
+  const { data } = query;
+
+  return (
+    <section className="space-y-3" aria-label="AI WhatsApp & Buyer Conversations">
+      <div className="flex flex-wrap gap-2">
+        <Badge tone="success">{data.aiActiveCount} AI active</Badge>
+        <Badge tone="warning">{data.handoffCount} human handoff</Badge>
+        <Badge tone="info">{data.windowOpenCount} open 24h Meta window</Badge>
+      </div>
+      {!data.rows.length && <p className={quiet}>No AI or WhatsApp conversations yet.</p>}
+      {data.rows.map((conv) => (
+        <article key={conv.id} className={box}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-semibold">
+                {conv.customerName} · {conv.phone}
+              </h2>
+              <p className={quiet}>
+                {conv.locale.toUpperCase()} · {conv.channel} · AI Score {conv.aiScore}/100
+                {conv.assignedTo ? ` · Assigned ${conv.assignedTo}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Badge
+                tone={
+                  conv.status === 'opted_out'
+                    ? 'danger'
+                    : conv.status === 'human_handoff'
+                      ? 'warning'
+                      : 'success'
+                }
+              >
+                {conv.status}
+              </Badge>
+              <Badge tone={conv.windowOpen24h ? 'info' : 'neutral'}>
+                {conv.windowOpen24h ? '24h window open' : 'Template required (>24h)'}
+              </Badge>
+            </div>
+          </div>
+          {conv.intentSummary && <p>{conv.intentSummary}</p>}
+          <ul className="space-y-1 border-t border-[var(--pc-border)] pt-2 text-sm">
+            {conv.messages.slice(-5).map((msg) => (
+              <li key={msg.id}>
+                <strong>[{msg.sender}]</strong> ({msg.channel}): {msg.body}
+              </li>
+            ))}
+          </ul>
+          {canEdit && conv.status !== 'opted_out' && (
+            <div className="space-y-2 border-t border-[var(--pc-border)] pt-3">
+              <div className="flex flex-wrap gap-2">
+                {conv.status === 'ai_active' ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={actions.working}
+                    onClick={() =>
+                      void actions.run(
+                        () =>
+                          uae!.setConversationHandoff(conv.id, { status: 'human_handoff' }),
+                        'Transferred conversation to human adviser',
+                      )
+                    }
+                  >
+                    Take over (Human handoff)
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={actions.working}
+                    onClick={() =>
+                      void actions.run(
+                        () => uae!.setConversationHandoff(conv.id, { status: 'ai_active' }),
+                        'Resumed AI buyer agent',
+                      )
+                    }
+                  >
+                    Resume AI Agent
+                  </Button>
+                )}
+              </div>
+              <form
+                className="flex flex-wrap items-end gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  const body = read(form, 'body');
+                  const channel = read(form, 'channel') as 'whatsapp' | 'email' | 'internal';
+                  const useTemplate = form.get('useTemplate') === 'on';
+                  if (!body) return;
+                  const formEl = event.currentTarget;
+                  void actions.run(async () => {
+                    const res = await uae!.sendConversationMessage(conv.id, {
+                      body,
+                      channel,
+                      useTemplate,
+                    });
+                    formEl.reset();
+                    return res;
+                  }, 'Message sent');
+                }}
+              >
+                <Field label="Reply message">
+                  <Input name="body" required minLength={1} maxLength={1000} />
+                </Field>
+                <Field label="Channel">
+                  <Select name="channel" defaultValue="whatsapp">
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="email">Email</option>
+                    <option value="internal">Internal Note</option>
+                  </Select>
+                </Field>
+                <label className="flex items-center gap-2 text-xs font-medium">
+                  <input type="checkbox" name="useTemplate" />
+                  Use approved template
+                </label>
+                <Button type="submit" disabled={actions.working}>
+                  Send reply
+                </Button>
+              </form>
+            </div>
+          )}
+        </article>
+      ))}
+      <Pager page={page} total={data.total} pageSize={data.pageSize} go={setPage} />
+    </section>
+  );
+}
+
+const SAMPLE_FEED_ITEMS = JSON.stringify(
+  [
+    {
+      reference_number: 'PF-DXB-9021',
+      title: 'Sobha Hartland II Sky Residence 2BR',
+      offering_type: 'RS',
+      completion_status: 'off_plan',
+      community: 'Mohammed Bin Rashid City',
+      price: 2650000,
+      bedrooms: 2,
+      bathrooms: 3,
+      size: 1380,
+      permit_number: '7199201144',
+      status: 'available',
+    },
+  ],
+  null,
+  2,
+);
+
+function ConnectorsPanel({ actorKey, permissions }: WorkspaceProps) {
+  const connectorsQuery = useQuery({
+    queryKey: ['uae', actorKey, 'connectors'],
+    queryFn: () => uae!.connectors(),
+  });
+  const inventoryQuery = useQuery({
+    queryKey: ['uae', actorKey, 'inventory', 1],
+    queryFn: () => uae!.inventory(1),
+  });
+  const actions = useWorkspaceAction('connectors', actorKey);
+  const canImport = hasPermission(permissions, 'listings:write');
+
+  if (connectorsQuery.isPending) return <p role="status">Loading Dubai connectors…</p>;
+  if (connectorsQuery.isError) return <p role="alert">{connectorsQuery.error.message}</p>;
+
+  const { connectors, runs } = connectorsQuery.data;
+  const activeSources = (inventoryQuery.data?.sources ?? []).filter((s) => !s.disabledAt);
+
+  function pullFeed(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const sourceCode = read(form, 'sourceCode');
+    const provider = read(form, 'provider') as UaeFeedProvider;
+    const feedUrl = read(form, 'feedUrl');
+    const rawItems = read(form, 'items');
+    let parsedItems: Record<string, unknown>[] | undefined;
+    if (!feedUrl && rawItems) {
+      try {
+        const parsed: unknown = JSON.parse(rawItems);
+        if (Array.isArray(parsed)) parsedItems = parsed as Record<string, unknown>[];
+      } catch {
+        // validation handled by backend if empty
+      }
+    }
+    void actions.run(
+      () =>
+        uae!.pullSourceFeed(sourceCode, {
+          provider,
+          ...(feedUrl ? { feedUrl } : {}),
+          ...(parsedItems ? { items: parsedItems } : {}),
+        }),
+      (res) => `${res.provider}: ${res.created} added · ${res.updated} updated`,
+    );
+  }
+
+  return (
+    <section className="space-y-4" aria-label="Dubai Feed Connectors & CRM Sync">
+      <div className="grid gap-3 md:grid-cols-2">
+        {connectors.map((c) => (
+          <article key={c.code} className={box}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">{c.name}</h2>
+              <Badge tone={c.configured ? 'success' : 'warning'}>
+                {c.configured ? 'Live' : 'Sandbox'} · {c.category}
+              </Badge>
+            </div>
+            <p className={quiet}>{c.details}</p>
+          </article>
+        ))}
+      </div>
+
+      {canImport && activeSources.length > 0 && (
+        <form onSubmit={pullFeed} className={box}>
+          <h2 className="font-semibold">Pull Inventory Provider Feed (Property Finder / Bayut / Developer)</h2>
+          <div className={grid}>
+            <Field label="Target Inventory Source">
+              <Select name="sourceCode" defaultValue={activeSources[0]?.code} required>
+                {activeSources.map((s) => (
+                  <option key={s.id} value={s.code}>
+                    {s.name} ({s.code})
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="External Provider Adapter">
+              <Select name="provider" defaultValue="property_finder">
+                <option value="property_finder">Property Finder XML/JSON</option>
+                <option value="bayut">Bayut / Dubizzle Feed</option>
+                <option value="developer_feed">Direct Developer JSON Feed</option>
+              </Select>
+            </Field>
+            <Field label="HTTPS Feed URL (optional — leave blank to ingest payload below)">
+              <Input name="feedUrl" type="url" placeholder="https://feeds.example.ae/stock.json" />
+            </Field>
+          </div>
+          <Field label="Sample / Batch Feed Payload">
+            <Textarea name="items" defaultValue={SAMPLE_FEED_ITEMS} rows={6} spellCheck={false} />
+          </Field>
+          <Button type="submit" disabled={actions.working}>
+            Run Feed Sync
+          </Button>
+        </form>
+      )}
+
+      <div className={box}>
+        <h2 className="font-semibold">Recent Connector Sync Runs</h2>
+        {!runs.length && <p className={quiet}>No connector sync runs recorded yet.</p>}
+        <ul className="space-y-2 text-sm">
+          {runs.map((run) => (
+            <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pc-border)] pb-2">
+              <div>
+                <strong>{run.connectorCode}</strong> · {run.direction} · {run.recordsCount} records
+                <p className={quiet}>{run.summary}</p>
+              </div>
+              <div className="text-right">
+                <Badge tone={run.status === 'success' ? 'success' : 'warning'}>{run.status}</Badge>
+                <p className={quiet}>{dubaiTime(run.createdAt)} GST</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

@@ -4,8 +4,16 @@
   --paper: #fffef9;
   --line: #d9ddd2;
   --accent: #e9c487;
+  box-sizing: border-box;
+  overflow-x: clip;
   color: var(--ink);
   background: var(--cream);
+}
+
+.site *,
+.site *::before,
+.site *::after {
+  box-sizing: border-box;
 }
 
 .site[dir='rtl'] {
@@ -191,6 +199,35 @@
   margin-block: 0.75rem;
   color: #50645a;
 }
+.communityChips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.communityChipsLabel {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #50645a;
+  margin-inline-end: 0.25rem;
+}
+.chip {
+  min-height: 2.15rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #b9c4b8;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chipActive {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fffef9;
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -285,6 +322,7 @@
 .selection {
   margin-bottom: 0.85rem;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.75rem;
 }
@@ -315,15 +353,21 @@
     flex-direction: column;
   }
   .header nav {
+    width: 100%;
     flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
   }
-  .cards {
+  .cards,
+  .search {
     grid-template-columns: 1fr;
   }
   .enquiryForm {
     grid-template-columns: 1fr;
   }
   .hero h1 {
-    font-size: 3.45rem;
+    font-size: clamp(2.1rem, 9.5vw, 3.2rem);
+  }
+  .chip {
+    font-size: 0.8rem;
   }
 }

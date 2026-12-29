@@ -49,14 +49,14 @@ export function StatCard({
           {value}
         </p>
         {delta ? (
-          <p className={cn('mt-0.5 inline-flex items-center gap-1 text-[12px] leading-4 font-medium', trendColor)}>
-            <TrendIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <p className={cn('mt-0.5 inline-flex items-center gap-1 text-[12px] leading-4 font-normal', trendColor)}>
+            {trend !== 'neutral' ? <TrendIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
             <span className="truncate">{delta}</span>
           </p>
         ) : null}
       </div>
       {icon ? (
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[var(--pc-border)] bg-[var(--pc-bg)] text-[var(--pc-text-secondary)] [&>svg]:h-4 [&>svg]:w-4">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] border border-[var(--pc-border)] bg-[var(--pc-surface-muted)] text-[var(--pc-text-secondary)] [&>svg]:h-4 [&>svg]:w-4">
           {icon}
         </div>
       ) : null}

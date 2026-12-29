@@ -22,7 +22,7 @@ export function PublicFooter({
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="font-editorial text-3xl text-[var(--pc-text)]">{siteName}</p>
+            <p className="font-semibold tracking-tight text-3xl text-[var(--pc-text)]">{siteName}</p>
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-[var(--pc-text-secondary)]">
               {tagline}
             </p>

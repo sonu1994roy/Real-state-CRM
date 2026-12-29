@@ -34,6 +34,21 @@ model Tenant {
   uaeInventorySources UaeInventorySource[]
   uaeBuyerRequests    UaeBuyerRequest[]
   investorOpportunities InvestorOpportunity[]
+  uaeConversations    UaeConversation[]
+  uaeConnectorRuns    UaeConnectorRun[]
+  rfps                Rfp[]
+  rfpProposals        RfpProposal[]
+  rfpContracts        RfpContract[]
+  rfpTemplates        RfpTemplate[]
+  rfpInvitations      RfpInvitation[]
+  rfpQuestions        RfpQuestion[]
+  propertyRequirements PropertyRequirement[]
+  aiAgents            AiAgentConfig[]
+  aiKnowledgeSources  AiKnowledgeSource[]
+  aiUsageLogs         AiUsageLog[]
+  aiApprovals         AiEvaluationApproval[]
+  propertyMediaAssets PropertyMediaAsset[]
+  propertyPriceHistory PropertyPriceHistory[]
 }
 
 model RoleDefinition {
@@ -195,7 +210,8 @@ model Lead {
   tasks      Task[]
   siteVisits SiteVisit[]
   callLogs   CallLog[]
-  uaeBuyerRequest UaeBuyerRequest?
+  uaeBuyerRequest  UaeBuyerRequest?
+  uaeConversations UaeConversation[]
 
   @@index([tenantId, stage])
   @@index([tenantId, phone])
@@ -387,10 +403,15 @@ model PropertyListing {
   permitExpiresAt  DateTime?
   madmounUrl       String?
   madmounQrUrl     String?
+  marketSource     String    @default("direct") // direct | developer | secondary | provider
+  mapX             Float     @default(55.27)
+  mapY             Float     @default(25.20)
 
   tenant Tenant @relation(fields: [tenantId], references: [id])
   uaeSource UaeInventorySource? @relation(fields: [tenantId, uaeSourceId], references: [tenantId, id])
   investorOpportunities InvestorOpportunity[]
+  mediaAssets PropertyMediaAsset[]
+  priceHistory PropertyPriceHistory[]
 
   @@unique([tenantId, slug])
   @@unique([tenantId, id])
@@ -436,19 +457,81 @@ model UaeBuyerRequest {
   @@index([tenantId, consentAt])
 }
 
-model InvestorOpportunity {
+model UaeConversation {
+  id              String    @id @default(cuid())
+  tenantId        String
+  leadId          String?
+  phone           String
+  customerName    String
+  locale          String    @default("en")
+  channel         String    @default("whatsapp") // whatsapp | web | email
+  status          String    @default("ai_active") // ai_active | human_handoff | closed | opted_out
+  aiScore         Int       @default(50)
+  intentSummary   String?
+  assignedTo      String?
+  lastInboundAt   DateTime?
+  windowExpiresAt DateTime?
+  optedOutAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant   Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  lead     Lead?                    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  messages UaeConversationMessage[]
+
+  @@unique([tenantId, phone])
+  @@index([tenantId, status, updatedAt])
+}
+
+model UaeConversationMessage {
+  id                String   @id @default(cuid())
+  conversationId    String
+  sender            String // buyer | ai_agent | adviser
+  body              String
+  channel           String   @default("whatsapp")
+  providerMessageId String?
+  metadataJson      Json?
+  createdAt         DateTime @default(now())
+
+  conversation UaeConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model UaeConnectorRun {
   id            String   @id @default(cuid())
   tenantId      String
-  listingId     String?
-  investorName  String
-  evidenceUrl   String
-  mandate       String
-  budgetMinor   BigInt?
-  horizonMonths Int?
-  score         Int
-  stage         String   @default("research")
+  connectorCode String // developer_feed | property_finder | bayut | propspace | hubspot | webhook
+  direction     String // inbound_inventory | outbound_crm
+  status        String // success | partial | failed
+  summary       String
+  recordsCount  Int      @default(0)
+  triggeredBy   String
   createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+model InvestorOpportunity {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  listingId           String?
+  investorName        String
+  evidenceUrl         String
+  mandate             String
+  segment             String   @default("yield_residential") // family_office | institutional | hni_private | yield_residential | offplan_capital
+  budgetMinor         BigInt?
+  horizonMonths       Int?
+  projectedYieldPct   Float?
+  verifiedMetricsJson Json     @default("{}")
+  aiEstimatesJson     Json     @default("{}")
+  nextFollowUpAt      DateTime?
+  score               Int
+  stage               String   @default("research")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
   tenant  Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   listing PropertyListing? @relation(fields: [tenantId, listingId], references: [tenantId, id])
@@ -675,4 +758,366 @@ model AuditLog {
   tenant Tenant @relation(fields: [tenantId], references: [id])
 
   @@index([tenantId, createdAt])
+}
+
+model PropertyMediaAsset {
+  id            String   @id @default(cuid())
+  tenantId      String
+  propertyId    String
+  kind          String // image | panorama_360 | model_3d | floorplan_2d | floorplan_3d | video | virtual_tour_url
+  title         String
+  url           String
+  thumbnailUrl  String?
+  sceneGroup    String?
+  floorLabel    String?
+  hotspotsJson  Json     @default("[]")
+  roomSpecsJson Json     @default("[]")
+  displayOrder  Int      @default(0)
+  published     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property PropertyListing @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, propertyId, displayOrder])
+}
+
+model PropertyPriceHistory {
+  id                 String   @id @default(cuid())
+  tenantId           String
+  propertyId         String
+  previousPriceMinor BigInt?
+  newPriceMinor      BigInt
+  previousStatus     String?
+  newStatus          String
+  changedBy          String
+  reason             String?
+  createdAt          DateTime @default(now())
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  property PropertyListing @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, propertyId, createdAt])
+}
+
+model Rfp {
+  id                         String    @id @default(cuid())
+  tenantId                   String
+  slug                       String
+  code                       String
+  rfpType                    String    @default("RFP") // RFI | RFP | RFQ
+  category                   String    @default("commercial_leasing")
+  title                      String
+  issuingOrg                 String    @default("The Castle & Nest Properties LLC")
+  contactName                String    @default("")
+  contactEmail               String    @default("")
+  contactPhone               String    @default("")
+  summary                    String
+  businessObjective          String    @default("")
+  descriptionHtml            String
+  scopeItemsJson             Json      @default("[]")
+  eligibilityCriteriaJson    Json      @default("[]")
+  evaluationCriteriaJson     Json      @default("[]")
+  propertyRequirementsJson   Json      @default("{}")
+  commercialRequirementsJson Json      @default("{}")
+  documentsJson              Json      @default("[]")
+  statusHistoryJson          Json      @default("[]")
+  status                     String    @default("draft")
+  isPublicVisible            Boolean   @default(true)
+  approvalRequired           Boolean   @default(true)
+  templateId                 String?
+  currency                   String    @default("AED")
+  budgetCapMinor             BigInt?
+  questionDeadline           DateTime?
+  submissionDeadline         DateTime
+  evaluationStartDate        DateTime?
+  expectedDecisionDate       DateTime?
+  validityDays               Int       @default(60)
+  approvalNote               String?
+  approvedBy                 String?
+  approvedAt                 DateTime?
+  publishedAt                DateTime?
+  closedAt                   DateTime?
+  createdBy                  String
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  proposals   RfpProposal[]
+  contracts   RfpContract[]
+  invitations RfpInvitation[]
+  questions   RfpQuestion[]
+
+  @@unique([tenantId, slug])
+  @@unique([tenantId, code])
+  @@index([tenantId, status, isPublicVisible])
+}
+
+model RfpProposal {
+  id                        String   @id @default(cuid())
+  tenantId                  String
+  rfpId                     String
+  trackingCode              String   @unique
+  companyName               String
+  contactName               String
+  email                     String
+  phone                     String
+  websiteUrl                String?
+  licenseNumber             String?
+  experienceYears           Int      @default(0)
+  companyProfile            String
+  executiveSummary          String
+  technicalProposalNotes    String   @default("")
+  commercialProposalNotes   String   @default("")
+  proposedOptionsJson       Json     @default("[]")
+  implementationBudgetMinor BigInt
+  recurringCostMinor        BigInt
+  deliveryTimelineWeeks     Int
+  capabilitiesJson          Json     @default("[]")
+  documentUrlsJson          Json     @default("[]")
+  status                    String   @default("submitted")
+  weightedScore             Float    @default(0)
+  reviewerNotes             String   @default("")
+  submittedByUserId         String?
+  revisionNumber            Int      @default(1)
+  lastModifiedBy            String?
+  submittedAt               DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  tenant      Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rfp         Rfp                   @relation(fields: [rfpId], references: [id], onDelete: Cascade)
+  evaluations RfpEvaluation[]
+  contracts   RfpContract[]
+  revisions   RfpProposalRevision[]
+
+  @@index([tenantId, rfpId, status])
+  @@index([tenantId, submittedByUserId])
+}
+
+model RfpTemplate {
+  id                    String   @id @default(cuid())
+  tenantId              String
+  name                  String
+  rfpType               String   @default("RFP")
+  category              String
+  defaultSchemaJson     Json     @default("{}")
+  defaultCriteriaJson   Json     @default("[]")
+  requiredDocumentsJson Json     @default("[]")
+  approvalRequired      Boolean  @default(true)
+  defaultValidityDays   Int      @default(60)
+  active                Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, category, rfpType])
+}
+
+model RfpInvitation {
+  id          String   @id @default(cuid())
+  tenantId    String
+  rfpId       String
+  partnerId   String?
+  companyName String
+  email       String
+  status      String   @default("invited") // invited | viewed | accepted | declined
+  invitedBy   String
+  invitedAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rfp    Rfp    @relation(fields: [rfpId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, rfpId])
+}
+
+model RfpQuestion {
+  id             String    @id @default(cuid())
+  tenantId       String
+  rfpId          String
+  askedByName    String
+  askedByCompany String
+  askedByEmail   String
+  question       String
+  answer         String?
+  answeredBy     String?
+  isPublicToAll  Boolean   @default(true)
+  status         String    @default("open") // open | answered
+  createdAt      DateTime  @default(now())
+  answeredAt     DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rfp    Rfp    @relation(fields: [rfpId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, rfpId])
+}
+
+model RfpProposalRevision {
+  id           String   @id @default(cuid())
+  proposalId   String
+  version      Int
+  snapshotJson Json
+  changeNote   String
+  createdBy    String
+  createdAt    DateTime @default(now())
+
+  proposal RfpProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId, version])
+}
+
+model PropertyRequirement {
+  id                String   @id @default(cuid())
+  tenantId          String
+  referenceCode     String   @unique
+  customerName      String
+  companyName       String?
+  email             String
+  phone             String
+  customerType      String   @default("individual") // individual | corporate | developer | investor | owner | broker
+  requirementType   String   @default("lease") // buy | lease | management | investment | marketing | fit_out
+  propertyType      String   @default("office")
+  transactionType   String   @default("Lease")
+  preferredLocation String
+  areaSqFt          Int?
+  budgetMinor       BigInt?
+  currency          String   @default("AED")
+  details           String
+  attachmentsJson   Json     @default("[]")
+  consentAccepted   Boolean  @default(true)
+  linkedLeadId      String?
+  linkedRfpId       String?
+  status            String   @default("new") // new | qualified | converted_to_rfp | closed
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+}
+
+model RfpEvaluation {
+  id                 String   @id @default(cuid())
+  rfpId              String
+  proposalId         String
+  evaluatorId        String
+  evaluatorName      String
+  criteriaScoresJson Json
+  totalScore         Float
+  comments           String
+  recommendation     String // shortlist | hold | reject
+  createdAt          DateTime @default(now())
+
+  proposal RfpProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([rfpId, proposalId])
+}
+
+model RfpContract {
+  id                   String    @id @default(cuid())
+  tenantId             String
+  rfpId                String
+  proposalId           String
+  partnerCompany       String
+  contractValueMinor   BigInt
+  recurringAnnualMinor BigInt
+  startDate            String
+  endDate              String
+  status               String    @default("draft") // draft | active | completed | terminated
+  milestonesJson       Json      @default("[]")
+  signedAt             DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  rfp      Rfp         @relation(fields: [rfpId], references: [id], onDelete: Cascade)
+  proposal RfpProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+}
+
+model AiAgentConfig {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  agentKey             String
+  name                 String
+  description          String
+  enabled              Boolean  @default(true)
+  provider             String   @default("openai") // openai | anthropic | google_gemini | azure_openai | local_heuristic
+  modelName            String   @default("gpt-4.1-mini")
+  encryptedApiKey      String?
+  maskedApiKey         String?
+  systemPrompt         String
+  temperature          Float    @default(0.3)
+  maxTokens            Int      @default(1200)
+  monthlyBudgetUsd     Float    @default(250)
+  requireHumanApproval Boolean  @default(true)
+  routingRuleJson      Json     @default("{}")
+  allowedPermissions   String[]
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, agentKey])
+}
+
+model AiKnowledgeSource {
+  id            String    @id @default(cuid())
+  tenantId      String
+  agentKey      String
+  title         String
+  sourceType    String // inventory_catalog | market_guide | policy_doc | url_feed | faq
+  contentExcerpt String
+  sourceUrl     String?
+  active        Boolean   @default(true)
+  lastIndexedAt DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, agentKey, active])
+}
+
+model AiUsageLog {
+  id               String   @id @default(cuid())
+  tenantId         String
+  agentKey         String
+  channel          String // crm | web | whatsapp | email
+  provider         String
+  modelName        String
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  estimatedCostUsd Float    @default(0)
+  latencyMs        Int      @default(0)
+  status           String // success | fallback | failed | blocked
+  summary          String
+  actor            String
+  createdAt        DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+model AiEvaluationApproval {
+  id                  String   @id @default(cuid())
+  tenantId            String
+  agentKey            String
+  targetType          String // buyer_reply | investor_brief | lead_reassignment | property_publish
+  targetId            String
+  title               String
+  proposedPayloadJson Json
+  confidenceScore     Float    @default(0)
+  status              String   @default("pending") // pending | approved | rejected
+  reviewedBy          String?
+  reviewedNote        String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
 }

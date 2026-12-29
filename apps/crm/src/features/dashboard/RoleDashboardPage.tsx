@@ -11,7 +11,7 @@ import {
   PageHeader,
   SkeletonCard,
   StatCard,
-  formatINR,
+  formatMoney,
 } from '@propcrm/ui';
 import type { DashboardTaskItem, PipelineStageKey } from '@propcrm/types';
 import { AlertTriangle, Plus } from 'lucide-react';
@@ -96,7 +96,7 @@ export function RoleDashboardPage() {
         <Card className="min-w-0 lg:col-span-5">
           <CardHeader>
             <h2 className="text-[15px] leading-5 font-semibold text-[var(--pc-text)]">Pipeline Snapshot</h2>
-            <Badge tone="neutral">{session?.tenant.currency ?? 'INR'}</Badge>
+            <Badge tone="neutral">{session?.tenant.currency ?? 'AED'}</Badge>
           </CardHeader>
           <CardContent className="p-0 divide-y divide-[var(--pc-border)]">
             {(summary?.pipeline ?? []).map((stage) => {
@@ -124,7 +124,7 @@ export function RoleDashboardPage() {
                     </span>
                     {stage.valueMinor > 0 ? (
                       <span className="w-20 tabular-nums text-[12px] leading-4 text-[var(--pc-text-muted)]">
-                        {formatINR(stage.valueMinor, { style: 'compact' })}
+                        {formatMoney(stage.valueMinor, session?.tenant.currency ?? 'AED', { style: 'compact' })}
                       </span>
                     ) : null}
                   </div>

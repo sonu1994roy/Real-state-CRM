@@ -80,3 +80,47 @@ export async function submitPublicPropertyEnquiry(
 ): Promise<PublicEnquiryReceiptDto> {
   return publicApiClient.submitPublicEnquiry(payload);
 }
+
+export async function aiDiscoverPublicProperties(input: {
+  query: string;
+  city?: string;
+  transaction?: string;
+  maxPriceMajor?: number;
+  bedrooms?: number;
+}) {
+  return publicApiClient.aiDiscoverPublic(input);
+}
+
+export async function getPublicRfps(
+  filters?: Parameters<typeof publicApiClient.getPublicRfps>[0],
+) {
+  return publicApiClient.getPublicRfps(filters);
+}
+
+export async function getPublicRfpBySlug(slug: string) {
+  return publicApiClient.getPublicRfpBySlug(slug);
+}
+
+export async function askPublicRfpQuestion(
+  slug: string,
+  input: Parameters<typeof publicApiClient.askPublicRfpQuestion>[1],
+) {
+  return publicApiClient.askPublicRfpQuestion(slug, input);
+}
+
+export async function submitPublicRfpProposal(
+  slug: string,
+  input: Parameters<typeof publicApiClient.submitPublicRfpProposal>[1],
+) {
+  return publicApiClient.submitPublicRfpProposal(slug, input);
+}
+
+export async function trackPublicRfpProposal(code: string) {
+  return publicApiClient.trackPublicRfpProposal(code);
+}
+
+export async function submitPropertyRequirement(
+  input: Parameters<typeof publicApiClient.submitPropertyRequirement>[0],
+) {
+  return publicApiClient.submitPropertyRequirement(input);
+}

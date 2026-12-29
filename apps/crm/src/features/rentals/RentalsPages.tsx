@@ -48,7 +48,6 @@ export function RentalDashboardPage() {
     <div className="space-y-4">
       <PageHeader
         title="Rental Portfolio & Recurring Dues"
-        subtitle="Active leases, rent collections, security deposits held, and expiring agreement tracking."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -188,7 +187,6 @@ export function LeasesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Rental Leases & Agreements"
-        subtitle="Manage tenant agreements, security deposits, rent revisions, renewals, and move-out deposit settlement."
         actions={
           <Button size="lg" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCreateOpen(true)}>
             New Lease Agreement
@@ -500,7 +498,6 @@ export function RentInvoicesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Rent Invoices & Collections"
-        subtitle="Generate recurring monthly invoices (rent, maintenance, tax, late fee) and record verified payments & receipts."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button

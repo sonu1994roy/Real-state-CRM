@@ -27,6 +27,7 @@ export const uaeCopy = {
     maxPriceAed: 'Maximum price in AED',
     any: 'Any',
     clear: 'Clear filters',
+    popularCommunities: 'Popular communities',
     loading: 'Finding properties…',
     error: 'The catalogue is temporarily unavailable. Please try again.',
     noMatches: 'No properties match these preferences. Try a wider search or speak to an adviser.',
@@ -90,6 +91,7 @@ export const uaeCopy = {
     maxPriceAed: 'السعر الأقصى بالدرهم الإماراتي',
     any: 'الكل',
     clear: 'مسح الفلاتر',
+    popularCommunities: 'أبرز المناطق',
     loading: 'جارٍ البحث عن العقارات…',
     error: 'الكتالوج غير متاح مؤقتًا. يرجى المحاولة مرة أخرى.',
     noMatches: 'لا توجد عقارات تطابق هذه التفضيلات. وسّع نطاق البحث أو تواصل مع مستشار.',
@@ -130,3 +132,26 @@ export const uaeCopy = {
 };
 
 export const uaeLocalePaths: Record<UaeLocale, string> = { en: '/en-ae', ar: '/ar-ae' };
+
+export interface UaeLocaleRegistryEntry {
+  code: UaeLocale;
+  path: string;
+  dir: 'ltr' | 'rtl';
+  label: string;
+}
+
+export const UAE_LOCALE_REGISTRY: readonly UaeLocaleRegistryEntry[] = [
+  { code: 'en', path: '/en-ae', dir: 'ltr', label: 'English' },
+  { code: 'ar', path: '/ar-ae', dir: 'rtl', label: 'العربية' },
+];
+
+export const UAE_FEATURED_COMMUNITIES: ReadonlyArray<{
+  query: string;
+  labels: Record<UaeLocale, string>;
+}> = [
+  { query: 'Dubai Marina', labels: { en: 'Dubai Marina', ar: 'دبي مارينا' } },
+  { query: 'Downtown Dubai', labels: { en: 'Downtown Dubai', ar: 'وسط مدينة دبي' } },
+  { query: 'Palm Jumeirah', labels: { en: 'Palm Jumeirah', ar: 'نخلة جميرا' } },
+  { query: 'Dubai Hills Estate', labels: { en: 'Dubai Hills Estate', ar: 'دبي هيلز استيت' } },
+  { query: 'Business Bay', labels: { en: 'Business Bay', ar: 'الخليج التجاري' } },
+];

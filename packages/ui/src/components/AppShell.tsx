@@ -201,14 +201,18 @@ export function AppShell({
             </button>
 
             {userLabel ? (
-              <div className="hidden items-center gap-2 border-l border-[var(--pc-border)] pl-3 sm:flex">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--pc-primary-soft)] text-[12px] font-semibold text-[var(--pc-primary-soft-fg)]">
+              <div className="hidden shrink-0 items-center gap-2.5 border-l border-[var(--pc-border)] pl-3 sm:flex">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--pc-primary-soft)] text-[11px] font-semibold text-[var(--pc-primary-soft-fg)]">
                   {userLabel.slice(0, 2).toUpperCase()}
                 </div>
-                <div>
-                  <p className="text-[12px] leading-4 font-semibold text-[var(--pc-text)]">{userLabel}</p>
+                <div className="min-w-0">
+                  <p className="whitespace-nowrap text-[12px] leading-4 font-semibold text-[var(--pc-text)]">
+                    {userLabel}
+                  </p>
                   {userRoleLabel ? (
-                    <p className="text-[12px] leading-4 text-[var(--pc-text-muted)]">{userRoleLabel}</p>
+                    <p className="whitespace-nowrap text-[11px] leading-4 text-[var(--pc-text-muted)]">
+                      {userRoleLabel}
+                    </p>
                   ) : null}
                 </div>
                 {userActionsSlot}
