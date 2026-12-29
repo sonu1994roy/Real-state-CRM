@@ -548,14 +548,15 @@ test.describe('Step 1 Public Website Architectural Quality Gates', () => {
     await page.getByRole('tab', { name: /Floor Plans/i }).click();
     await expect(page.getByTestId('floorplan-viewer')).toBeVisible();
 
-    // Public RFP Portal + filters + live proposal tracking + Q&A
+    // Public RFP Portal + filters + private draft isolation + live proposal tracking + Q&A
     await page.goto('/rfp', { waitUntil: 'networkidle' });
     await expect(
       page.getByRole('heading', { level: 1, name: /Request for Proposals/i }),
     ).toBeVisible();
-    await page.getByLabel('Filter by RFP Type').selectOption('RFQ');
-    await expect(page.getByText(/JAFZA Cold-Chain/i)).toBeVisible();
-    await page.getByLabel('Filter by RFP Type').selectOption('');
+    await expect(page.getByText(/RFQ-DXB-WHS-02/i)).toHaveCount(0);
+    await page.getByLabel('Filter by Category').selectOption('office_space');
+    await expect(page.getByText(/Grade-A Regional HQ Office/i)).toBeVisible();
+    await page.getByLabel('Filter by Category').selectOption('');
 
     await page.getByLabel('Vendor tracking code').fill('RFP-2026-4812');
     await page.getByRole('button', { name: 'Check Status' }).click();
